@@ -4,7 +4,7 @@ import { Environment, Lightformer, Html, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { shadowTex } from './geo'
 
-export const STEP = 0.52 // seconds between layers during assembly
+export const STEP = 1.0 // seconds between layers during assembly
 const START = 0.45
 const damp = THREE.MathUtils.damp
 
@@ -39,7 +39,7 @@ function Dish({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone
       if (v === 'explode') T = s.t > (n - 1 - i) * 0.05 ? 1 : 0
       else if (v === 'assemble') T = s.t > START + i * STEP ? 0 : 1
       if (reduced) { s.f[i] = T; s.v[i] = 0 }
-      else { s.v[i] += (95 * (T - s.f[i]) - 12 * s.v[i]) * dt; s.f[i] += s.v[i] * dt }
+      else { s.v[i] += (v === "assemble" ? 45 * (T - s.f[i]) - 9 * s.v[i] : 95 * (T - s.f[i]) - 12 * s.v[i]) * dt; s.f[i] += s.v[i] * dt }
       const f = s.f[i], l = dish.layers[i]
       avg += Math.min(1, Math.max(0, f))
       s.sel[i] = damp(s.sel[i], selR.current === i && v === 'explode' ? 1 : 0, 8, dt)
@@ -62,7 +62,7 @@ function Dish({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone
     if (v === 'assemble') {
       const step = Math.min(n - 1, Math.floor((s.t - START) / STEP))
       if (step >= 0 && step !== s.step) { s.step = step; onStep(step) }
-      if (!s.done && s.t > START + (n - 1) * STEP + 0.9) { s.done = true; onDone() }
+      if (!s.done && s.t > START + (n - 1) * STEP + 1.4) { s.done = true; onDone() }
     }
   })
 
