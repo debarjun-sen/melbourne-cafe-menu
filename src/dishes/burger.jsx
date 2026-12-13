@@ -157,13 +157,13 @@ function Pickles() {
 // photo layers: w = width relative to the bottom bun, ar = image height/width, ya = assembled bottom (in bun widths)
 const PHOTO = {
   'bun-b': { src: bunB, w: 1, ar: 0.668, ya: 0 },
-  lettuce: { src: lettuceP, w: 1.12, ar: 0.633, ya: 0.3 },
-  patty: { src: pattyP, w: 1.02, ar: 0.509, ya: 0.38 },
-  cheese: { src: cheeseP, w: 1.02, ar: 0.634, ya: 0.43 },
-  tomato: { src: tomatoP, w: 0.95, ar: 0.496, ya: 0.62 },
-  onion: { src: onionP, w: 0.85, ar: 0.474, ya: 0.73 },
-  pickles: { src: picklesP, w: 0.85, ar: 0.25, ya: 0.85 },
-  'bun-t': { src: bunT, w: 1, ar: 0.643, ya: 0.88 },
+  lettuce: { src: lettuceP, w: 1.12, ar: 0.633, ya: 0.28 },
+  patty: { src: pattyP, w: 1.02, ar: 0.509, ya: 0.35 },
+  cheese: { src: cheeseP, w: 1.02, ar: 0.634, ya: 0.39 },
+  tomato: { src: tomatoP, w: 0.95, ar: 0.496, ya: 0.56 },
+  onion: { src: onionP, w: 0.85, ar: 0.474, ya: 0.65 },
+  pickles: { src: picklesP, w: 0.85, ar: 0.25, ya: 0.75 },
+  'bun-t': { src: bunT, w: 1, ar: 0.643, ya: 0.78 },
 }
 
 const dish = {

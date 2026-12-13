@@ -151,8 +151,8 @@ export default function App() {
               <motion.div key="as" {...fade} className="panel">
                 <p className="adding" aria-live="polite">
                   <span>Adding</span>
-                  <AnimatePresence mode="popLayout">
-                    <motion.b key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
+                  <AnimatePresence initial={false}>
+                    <motion.b key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={{ duration: 0.25 }}>
                       {step >= 0 ? dish.layers[step].name : '…'}
                     </motion.b>
                   </AnimatePresence>

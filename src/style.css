@@ -115,6 +115,16 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .pimg.sel { filter: drop-shadow(0 0 22px rgba(232,165,75,.8)) drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
 .pimg.bob { animation: bob 3.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-5px); } }
-.phero { pointer-events: none; z-index: 30; filter: drop-shadow(0 24px 30px rgba(0,0,0,.6)); transform-origin: 50% 100%; }
+.phero { pointer-events: none; filter: drop-shadow(0 24px 30px rgba(0,0,0,.6)); transform-origin: 50% 100%; }
 .pshadow { width: 100px; height: 26px; margin: -13px 0 0 -50px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); transform-origin: 50% 50%; }
 .pl-anchor { z-index: 40; width: 0; height: 0; }
+.psquash { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.pheroWrap { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; }
+.pheroWrap .phero { position: relative; display: block; width: 100%; height: auto; }
+.pshine { position: absolute; inset: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; mix-blend-mode: overlay; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 236, 200, 0.85) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 130% 0; }
+.pshine.go { animation: shine 1.7s 0.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes shine { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -30% 0; } }
+.pl-anchor .lbl { transition-delay: var(--d, 0s); }
+.pl-anchor .lbl i { width: 0; transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1); transition-delay: var(--d, 0s); }
+.pl-anchor .lbl.on i { width: 22px; }
