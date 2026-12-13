@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+
+const FEATHER = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%)'
+
+export function useSize() {
+  const [s, setS] = useState({ w: innerWidth, h: innerHeight })
+  useEffect(() => { const f = () => setS({ w: innerWidth, h: innerHeight }); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  return s
+}
+
+// The "ingredients" view shared by the scene-based dishes: a floating column of photos with a label per menu layer.
+// items (bottom to top): { src, w, ar, flip?, labels: [[layerIndex, at]] } where at is 0 (top of photo) .. 1 (bottom)
+export default function Column({ dish, items, show, selected, hovered, onHover, onSelect, reduced, size }) {
+  const { w: vw, h: vh } = size
+  const narrow = vw < 700
+  const gap = 0.1
+  const H = items.reduce((a, it) => a + it.w * it.ar, 0) + gap * (items.length - 1)
+  const maxW = Math.max(...items.map((it) => it.w))
+  const top = 0.19 * vh, bot = 0.83 * vh
+  const U = Math.min((bot - top) / H, (vw * (narrow ? 0.44 : 0.3)) / maxW, 260)
+  const cx = vw * (narrow ? 0.33 : 0.42)
+  let y = (top + bot) / 2 + (H * U) / 2
+  const placed = items.map((it) => { const h = it.w * it.ar * U; y -= h; const r = { ...it, x: cx - (it.w * U) / 2, y, wpx: it.w * U, h }; y -= gap * U; return r })
+  // labels, pushed apart so they never overlap
+  const labels = []
+  placed.forEach((p, k) => p.labels.forEach(([li, at]) => labels.push({ li, k, y: p.y + p.h * at, x: cx + (maxW * U) / 2 + 8 })))
+  labels.sort((a, b) => a.y - b.y)
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 34) labels[i].y = labels[i - 1].y + 34
+  const n = items.length
+  const owner = (li) => placed.findIndex((p) => p.labels.some(([l]) => l === li))
+  const t = (o) => (reduced ? { duration: 0 } : o)
+  return (
+    <div className="pcol" style={{ pointerEvents: show ? 'auto' : 'none' }}>
+      {placed.map((p, k) => {
+        const on = selected != null && owner(selected) === k
+        const hv = hovered != null && owner(hovered) === k
+        return (
+          <motion.div
+            key={k}
+            className={'pcolimg' + (on ? ' sel' : '') + (hv ? ' hov' : '')}
+            style={{ position: 'absolute', left: 0, top: 0, width: p.wpx, cursor: show ? 'pointer' : 'default' }}
+            initial={{ x: p.x, y: p.y + 40, opacity: 0, scale: 0.9 }}
+            animate={{ x: p.x, y: p.y + (show ? 0 : 40), opacity: show ? 1 : 0, scale: show ? (on ? 1.06 : 1) : 0.9 }}
+            transition={t({ type: 'spring', stiffness: 90, damping: 15, delay: show ? 0.15 + (n - 1 - k) * 0.06 : 0, opacity: { duration: show ? 0.4 : 0.2, delay: show ? 0.15 + (n - 1 - k) * 0.06 : 0 } })}
+            onClick={() => show && onSelect(p.labels[0][0])}
+            onPointerEnter={() => show && onHover(p.labels[0][0])}
+            onPointerLeave={() => onHover(null)}
+          >
+            <img
+              src={p.src}
+              alt=""
+              draggable={false}
+              className={'pimg' + (show && !reduced ? ' bob' : '')}
+              style={{ position: 'relative', display: 'block', width: '100%', '--fx': p.flip ? -1 : 1, animationDelay: `${-k * 0.7}s`, ...(p.feather ? { WebkitMaskImage: FEATHER, maskImage: FEATHER } : {}) }}
+            />
+          </motion.div>
+        )
+      })}
+      {labels.map((l, j) => {
+        const L = dish.layers[l.li]
+        return (
+          <div key={l.li} className="pl-anchor" style={{ transform: `translate(${l.x}px, ${l.y}px)` }}>
+            <button
+              type="button"
+              className={'lbl' + (show ? ' on' : '') + (selected === l.li ? ' sel' : '') + (hovered === l.li ? ' hov' : '')}
+              style={{ '--d': show ? `${0.5 + j * 0.08}s` : '0s' }}
+              onClick={() => onSelect(l.li)}
+              tabIndex={show ? 0 : -1}
+              aria-label={`${L.name}: ${L.desc}`}
+            >
+              <i />
+              <span>{L.name}</span>
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

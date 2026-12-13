@@ -1,3 +1,10 @@
+import crustP from '../assets/pizza/crust.webp'
+import sauceP from '../assets/pizza/sauce.webp'
+import mozzP from '../assets/pizza/mozz.webp'
+import pepP from '../assets/pizza/pep.webp'
+import mushP from '../assets/pizza/mush.webp'
+import oliveP from '../assets/pizza/olive.webp'
+import basilP from '../assets/pizza/basil.webp'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { lathe, disc, roughen, colorize, displace, mix, smooth, fbm, rand, reseed, matrices, leafGeo, bumpTex } from '../three/geo'
@@ -95,7 +102,20 @@ function Basil() {
   return <Inst geo={g} mats={mats}><meshPhysicalMaterial vertexColors side={THREE.DoubleSide} roughness={0.3} clearcoat={0.6} /></Inst>
 }
 
-export default {
+// photo layers, centred on the crust: w = width relative to the crust, ar = height/width, dy = lift of the centre (crust widths)
+const C0 = 0.787 / 2
+const ph = (src, w, ar, dy, flip) => ({ src, w, ar, ya: C0 + dy - (w * ar) / 2, flip })
+const PHOTO = {
+  crust: ph(crustP, 1, 0.787, 0),
+  sauce: ph(sauceP, 0.84, 0.799, 0.01),
+  mozz: ph(mozzP, 0.8, 0.777, 0.015),
+  pep: ph(pepP, 0.74, 0.771, 0.02),
+  mush: ph(mushP, 0.8, 0.737, 0.02, true),
+  olive: ph(oliveP, 0.58, 0.757, 0.025, true),
+  basil: ph(basilP, 0.78, 0.728, 0.03),
+}
+
+const dish = {
   id: 'pizza', cat: 'Wood-fired', name: 'Margherita Nera', price: 16,
   tagline: 'Forty-eight-hour dough, blistered at 450°C and finished with basil.',
   R: 1.34, elev: 0.42, gap: 0.85, shift: 0.75,
@@ -109,3 +129,6 @@ export default {
     { id: 'basil', name: 'Fresh basil', desc: 'Added the moment it leaves the oven so it stays bright.', y: 0.17, h: 0.08, C: Basil },
   ],
 }
+
+dish.photo = { expK: 0.48, expGap: 0.1, maxW: 0.86, layers: dish.layers.map((l) => ({ ...l, ...PHOTO[l.id] })) }
+export default dish

@@ -25,13 +25,14 @@ function layout(dish, view, { w: vw, h: vh }) {
   const asm = L.map((l) => l.ya)
   const Ha = Math.max(...L.map((l) => l.ya + l.w * l.ar))
   const exp = []; let acc = 0
-  L.forEach((l) => { exp.push(acc); acc += l.w * l.ar * 0.74 + 0.08 })
+  const K = dish.photo.expK ?? 0.74, G0 = dish.photo.expGap ?? 0.08
+  L.forEach((l) => { exp.push(acc); acc += l.w * l.ar * K + G0 })
   const He = exp[exp.length - 1] + L[L.length - 1].w * L[L.length - 1].ar
   const ex = view === 'explode' || view === 'assemble'
   const narrow = vw < 700
   const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? [0.12, 0.63] : [0.19, 0.83]
   const avail = (b - t) * vh
-  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * 0.66, 400)
+  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 420)
   const cx = ex ? vw * (narrow ? 0.33 : 0.42) : vw / 2
   const H = ex ? He : Ha
   const base = (t * vh + b * vh) / 2 + (H * Wd) / 2
@@ -181,7 +182,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
                 alt=""
                 draggable={false}
                 className={'pimg' + (sel ? ' sel' : '') + (hovered === i && view === 'explode' ? ' hov' : '') + (view === 'explode' && !reduced ? ' bob' : '')}
-                style={{ width: l.w * REF, left: (-l.w * REF) / 2, animationDelay: `${-i * 0.7}s` }}
+                style={{ width: l.w * REF, left: (-l.w * REF) / 2, animationDelay: `${-i * 0.7}s`, '--fx': l.flip ? -1 : 1 }}
                 onClick={() => view === 'explode' && onSelect(i)}
                 onPointerEnter={() => view === 'explode' && onHover(i)}
                 onPointerLeave={() => onHover(null)}
