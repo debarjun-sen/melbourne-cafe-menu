@@ -70,7 +70,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
   }
 
   // gravity simulation in screen px (y down). Layer i rests at rest[i] and never passes through the layer below.
-  function fall(kind) {
+  function fall(kind, g, fromAssemble) {
     const P = PHYS[kind]
     const Wd = g.Wd, { w: vw, h: vh } = size
     // where the finished stack should end up: centred in the space between the copy and the buttons
@@ -97,7 +97,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
         const m = M[i]
         if (!s.landed) {
           settled = false
-          if (t >= P.rel(i)) {
+          if (t >= P.rel(i) - (fromAssemble ? 0.3 : 0)) {
             s.v += (P.G * Wd - P.C * s.v) * dt
             s.p += s.v * dt
           }
@@ -107,7 +107,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
           }
           if (s.p >= rest[i] && s.v > 0) {
             s.p = rest[i]
-            if (!s.hit) { s.hit = true; if (kind === 'assemble') cb.current.onStep(i) }
+            if (!s.hit) { s.hit = true; if (kind === 'assemble' || fromAssemble) cb.current.onStep(i) }
             s.sqv -= Math.min(2.2, (s.v / Wd) * 0.9) // squash on impact
             if (s.bounces < 1 && s.v > 0.5 * Wd) { s.v = -s.v * P.bounce; s.bounces++ } else { s.v = 0; s.landed = true }
           }
@@ -125,7 +125,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
       if (settled) quiet += dt; else quiet = 0
       if (quiet > 0.15) {
         setBuilding(false)
-        if (kind === 'intro') { introDone.current = true; setBuilt(true) } else setTimeout(() => cb.current.onDone(), 150)
+        if (kind === 'intro' && !fromAssemble) { introDone.current = true; setBuilt(true) } else setTimeout(() => cb.current.onDone(), 250)
         return
       }
       raf.current = requestAnimationFrame(tick)
@@ -135,8 +135,18 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
 
   useLayoutEffect(() => {
     stop()
-    if (view === 'assemble') { setBuilt(false); setBuilding(true); fall('assemble') }
-    else if (view === 'hero' && !introDone.current) { setBuilding(true); fall('intro') }
+    if (view === 'assemble') {
+      // same build as the first load: clear the column off the top of the screen, then drop everything in again
+      setBuilt(false); setBuilding(true)
+      const lay = layout(dish, 'reveal', size)
+      if (reduced) fall('intro', lay, true)
+      else {
+        L.forEach((_, i) => anims.current.push(animate(M[i].y, -g.Wd * (1.2 + (n - i) * 0.15), { duration: 0.45, ease: [0.5, 0, 0.9, 0.5], delay: (n - 1 - i) * 0.035 })))
+        const tm = setTimeout(() => fall('intro', lay, true), 450 + n * 35)
+        anims.current.push({ stop: () => clearTimeout(tm) })
+      }
+    }
+    else if (view === 'hero' && !introDone.current) { setBuilding(true); fall('intro', g) }
     else { setShadow(null); setBuilding(false); if (view === 'hero' || view === 'reveal') setBuilt(true); settle() }
     mounted.current = true
     return stop
@@ -151,11 +161,6 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
       anims.current.push(animate(M[i].s, (g.Wd / REF) * (sel ? 1.08 : 1), { type: 'spring', stiffness: 120, damping: 16 }))
     })
   }, [selected])
-
-  const heroOn = (view === 'hero' || view === 'reveal') && built && !building
-  useEffect(() => {
-    L.forEach((_, i) => anims.current.push(animate(M[i].o, heroOn ? 0 : 1, reduced ? { duration: 0 } : heroOn ? { duration: 0.55, delay: 0.4 } : { duration: 0.2 })))
-  }, [heroOn])
 
   const t = (o) => (reduced ? { duration: 0 } : o)
   return (
@@ -185,29 +190,6 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
           </motion.div>
         )
       })}
-
-      <motion.div
-        className="pheroWrap"
-        initial={false}
-        animate={{
-          x: g.cx - (dish.photo.heroW * g.Wd) / 2,
-          y: g.base - dish.photo.heroW * g.Wd * dish.photo.heroAr + g.Wd * 0.02,
-          width: dish.photo.heroW * g.Wd,
-          opacity: heroOn ? 1 : 0,
-        }}
-        transition={t({ default: { type: 'spring', stiffness: 70, damping: 18 }, opacity: { duration: heroOn ? 0.6 : 0.3, delay: heroOn ? 0.3 : 0 } })}
-      >
-        <motion.img
-          src={dish.photo.hero}
-          alt={dish.name}
-          className="phero"
-          draggable={false}
-          initial={false}
-          animate={{ scale: heroOn ? [0.97, 1.012, 1] : 0.97 }}
-          transition={t({ duration: 1.5, ease: GLIDE })}
-        />
-        <span key={heroOn ? 'on' : 'off'} className={'pshine' + (heroOn && !reduced ? ' go' : '')} style={{ WebkitMaskImage: `url(${dish.photo.hero})`, maskImage: `url(${dish.photo.hero})` }} />
-      </motion.div>
 
       {L.map((l, i) => {
         const cyl = g.base - (g.exp[i] + l.w * l.ar * 0.45) * g.Wd

@@ -6,7 +6,6 @@ import tomatoP from '../assets/burger/tomato.webp'
 import onionP from '../assets/burger/onion.webp'
 import picklesP from '../assets/burger/pickles.webp'
 import bunT from '../assets/burger/bun-t.webp'
-import heroP from '../assets/burger/hero.webp'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { lathe, disc, roughen, colorize, displace, mix, smooth, fbm, rand, reseed, matrices, bumpTex } from '../three/geo'
@@ -182,5 +181,5 @@ const dish = {
   ],
 }
 
-dish.photo = { hero: heroP, heroW: 1.18, heroAr: 0.943, layers: dish.layers.map((l) => ({ ...l, ...PHOTO[l.id] })) }
+dish.photo = { layers: dish.layers.map((l) => ({ ...l, ...PHOTO[l.id] })) }
 export default dish
