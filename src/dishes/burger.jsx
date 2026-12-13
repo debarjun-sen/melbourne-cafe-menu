@@ -1,3 +1,12 @@
+import bunB from '../assets/burger/bun-b.webp'
+import lettuceP from '../assets/burger/lettuce.webp'
+import pattyP from '../assets/burger/patty.webp'
+import cheeseP from '../assets/burger/cheese.webp'
+import tomatoP from '../assets/burger/tomato.webp'
+import onionP from '../assets/burger/onion.webp'
+import picklesP from '../assets/burger/pickles.webp'
+import bunT from '../assets/burger/bun-t.webp'
+import heroP from '../assets/burger/hero.webp'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { lathe, disc, roughen, colorize, displace, mix, smooth, fbm, rand, reseed, matrices, bumpTex } from '../three/geo'
@@ -145,7 +154,19 @@ function Pickles() {
   return pos.map(([x, z], i) => <mesh key={i} geometry={g} position={[x, i * 0.004, z]} rotation={[0.05 * i, i, 0]}><meshPhysicalMaterial vertexColors roughness={0.25} clearcoat={0.8} /></mesh>)
 }
 
-export default {
+// photo layers: w = width relative to the bottom bun, ar = image height/width, ya = assembled bottom (in bun widths)
+const PHOTO = {
+  'bun-b': { src: bunB, w: 1, ar: 0.668, ya: 0 },
+  lettuce: { src: lettuceP, w: 1.12, ar: 0.633, ya: 0.3 },
+  patty: { src: pattyP, w: 1.02, ar: 0.509, ya: 0.38 },
+  cheese: { src: cheeseP, w: 1.02, ar: 0.634, ya: 0.43 },
+  tomato: { src: tomatoP, w: 0.95, ar: 0.496, ya: 0.62 },
+  onion: { src: onionP, w: 0.85, ar: 0.474, ya: 0.73 },
+  pickles: { src: picklesP, w: 0.85, ar: 0.25, ya: 0.85 },
+  'bun-t': { src: bunT, w: 1, ar: 0.643, ya: 0.88 },
+}
+
+const dish = {
   id: 'burger', cat: 'Burgers', name: 'Smash Royale', price: 14.5,
   tagline: 'Double-seared beef, aged cheddar and a toasted brioche crown.',
   R: 1.15, elev: 0.3, gap: 0.42, shift: 0.75,
@@ -160,3 +181,6 @@ export default {
     { id: 'bun-t', name: 'Sesame brioche crown', desc: 'Glazed with egg wash and toasted sesame, baked in-house daily.', y: 0.96, h: 0.8, C: TopBun },
   ],
 }
+
+dish.photo = { hero: heroP, heroW: 1.18, heroAr: 0.943, layers: dish.layers.map((l) => ({ ...l, ...PHOTO[l.id] })) }
+export default dish

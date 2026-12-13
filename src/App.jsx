@@ -6,6 +6,7 @@ import mocha from './dishes/mocha'
 import cake from './dishes/cake'
 
 const Stage = lazy(() => import('./three/Stage'))
+import PhotoStage from './photo/PhotoStage'
 const DISHES = [burger, pizza, mocha, cake]
 const CUR = '$'
 const price = (p) => CUR + p.toFixed(2)
@@ -64,7 +65,9 @@ export default function App() {
         <div className="glow" aria-hidden="true" />
         <div className="stagewrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
           <Suspense fallback={<div className="loading">Warming the oven…</div>}>
-            <Stage dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={() => setView('reveal')} rot={rot} reduced={reduced} />
+            {dish.photo
+              ? <PhotoStage dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={() => setView('reveal')} reduced={reduced} />
+              : <Stage dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={() => setView('reveal')} rot={rot} reduced={reduced} />}
           </Suspense>
         </div>
 
@@ -117,7 +120,7 @@ export default function App() {
                   <button className="cta" onClick={open}>Explore ingredients</button>
                   <button className="round" aria-label="Next item" onClick={() => pick((idx + 1) % DISHES.length)}><Arrow /></button>
                 </div>
-                <p className="note">Sample menu and prices for this prototype. Drag the dish to turn it.</p>
+                <p className="note">{dish.photo ? 'Sample menu and prices for this prototype.' : 'Sample menu and prices for this prototype. Drag the dish to turn it.'}</p>
               </motion.div>
             )}
 

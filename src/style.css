@@ -16,7 +16,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .glow { position: absolute; inset: -20% -30% auto auto; width: 90vmax; height: 90vmax; pointer-events: none;
   background: radial-gradient(closest-side, rgba(254, 243, 199, 0.16), rgba(232, 165, 75, 0.06) 45%, transparent 70%);
   transform: rotate(-20deg); }
-.stagewrap { position: absolute; inset: 0; touch-action: none; }
+.stagewrap { position: absolute; inset: 0; z-index: 0; touch-action: none; }
 .stage { position: absolute !important; inset: 0; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 15px var(--sans); letter-spacing: 0.02em; }
 
@@ -105,3 +105,16 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .bottom { padding-bottom: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; } }
+
+.pstage { position: absolute; inset: 0; overflow: hidden; }
+.player, .pl-anchor, .phero, .pshadow { position: absolute; left: 0; top: 0; will-change: transform; }
+.player { width: 0; height: 0; transform-origin: 0 0; }
+.pimg { position: absolute; bottom: 0; display: block; max-width: none; user-select: none; -webkit-user-drag: none; cursor: pointer;
+  filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); transition: filter .25s; }
+.pimg.hov { filter: drop-shadow(0 0 14px rgba(232,165,75,.55)) drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
+.pimg.sel { filter: drop-shadow(0 0 22px rgba(232,165,75,.8)) drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
+.pimg.bob { animation: bob 3.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+.phero { pointer-events: none; z-index: 30; filter: drop-shadow(0 24px 30px rgba(0,0,0,.6)); transform-origin: 50% 100%; }
+.pshadow { width: 100px; height: 26px; margin: -13px 0 0 -50px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent); transform-origin: 50% 50%; }
+.pl-anchor { z-index: 40; width: 0; height: 0; }
