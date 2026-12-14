@@ -1,16 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
+import { AnimatePresence, motion, MotionConfig, animate } from 'framer-motion'
 import burger from './dishes/burger'
 import pizza from './dishes/pizza'
-import mocha from './dishes/mocha'
+import parfait from './dishes/parfait'
 import cake from './dishes/cake'
 
 const Stage = lazy(() => import('./three/Stage'))
 import PhotoStage from './photo/PhotoStage'
-import MochaStage from './photo/MochaStage'
+import ParfaitStage from './photo/ParfaitStage'
 import CakeStage from './photo/CakeStage'
-const SCENES = { mocha: MochaStage, cake: CakeStage }
-const DISHES = [burger, pizza, mocha, cake]
+const SCENES = { parfait: ParfaitStage, cake: CakeStage }
+const DISHES = [burger, pizza, parfait, cake]
 const CUR = '$'
 const price = (p) => CUR + p.toFixed(2)
 const ease = [0.22, 1, 0.36, 1]
@@ -21,6 +21,17 @@ const Arrow = ({ dir = 1 }) => (
     <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
+
+// price that counts up to its new value (ease-out, 650 ms)
+function Count({ value }) {
+  const ref = useRef(null), last = useRef(value)
+  useEffect(() => {
+    const from = last.current; last.current = value
+    const c = animate(from, value, { duration: 0.65, ease: [0.33, 1, 0.68, 1], onUpdate: (v) => { if (ref.current) ref.current.textContent = price(v) } })
+    return () => c.stop()
+  }, [value])
+  return <span ref={ref} className="count-up">{price(last.current)}</span>
+}
 
 function useReduced() {
   const q = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -104,7 +115,7 @@ export default function App() {
           {(view === 'explode' || view === 'assemble') && (
             <motion.section key="x" className="title small" {...fade}>
               <h1>{dish.name}</h1>
-              <p className="tag">{n} ingredients · {price(dish.price)}</p>
+              <p className="tag">{n} ingredients · {dish.base != null && view === 'assemble' ? <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} /> : price(dish.price)}</p>
             </motion.section>
           )}
         </AnimatePresence>
