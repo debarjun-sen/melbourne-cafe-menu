@@ -89,7 +89,7 @@ export default function App() {
 
         <header className="top">
           {view === 'hero' ? (
-            <div className="brand"><span className="mark" aria-hidden="true">A</span><span>Aurum Café</span></div>
+            <div className="brand"><span className="mark" aria-hidden="true">M</span><span>The Melbourne Roastery</span></div>
           ) : (
             <button className="ghost" onClick={back}><Arrow dir={-1} /> Menu</button>
           )}

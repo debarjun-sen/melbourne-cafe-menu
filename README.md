@@ -1,4 +1,4 @@
-# Aurum Café — interactive 3D menu (prototype)
+# The Melbourne Roastery — interactive 3D menu (prototype)
 
 React 18 + framer-motion (UI) + React Three Fiber / drei (3D). The burger uses real cut-out photos (generated in Figma, backgrounds removed) in `src/assets/burger`, animated by `src/photo/PhotoStage.jsx`. Pizza, mocha and cake are still procedural 3D. `SINGLE=1 npx vite build --outDir dist-single` makes one self-contained HTML file.
 

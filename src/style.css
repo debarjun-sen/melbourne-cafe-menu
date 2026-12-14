@@ -168,3 +168,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .plab.on b { opacity: 1; transform: none; }
 .plab.new b { color: #FDF6EC; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .plab i, .plab b { transition-duration: .01s; } }
+.brand span:last-child { white-space: nowrap; }
+.top .ghost { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 420px) { .brand { font-size: 15px; letter-spacing: 0.02em; gap: 8px; } .brand .mark { width: 30px; height: 30px; font-size: 14px; } }
+@media (max-width: 380px) { .brand { font-size: 13px; letter-spacing: 0.01em; } .top .ghost { padding: 0 13px; } }
