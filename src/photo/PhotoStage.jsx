@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
+import { revealBand, useSize } from './Column'
 
 // Photo-based dish built from real cut-out ingredient photos.
 //  hero (first load): the ingredients fall in from above the screen and stack up under gravity, then cross-fade to the finished photo.
@@ -10,14 +11,9 @@ const REF = 300 // px width the images are laid out at before scaling
 const GLIDE = [0.4, 0, 0.2, 1]
 const PHYS = {
   // G: gravity, C: air drag (sets terminal speed), rel: release time per layer, lift: start height above the screen
+  build: { G: 13, C: 1.5, rel: (i) => 0.3 + i * 0.36, gap: 0.25, bounce: 0.14 },
   intro: { G: 15, C: 1.2, rel: (i) => 0.35 + i * 0.17, gap: 0.3, bounce: 0.18 },
-  assemble: { G: 4, C: 6, rel: () => 0.5, bounce: 0.14 },
-}
-
-function useSize() {
-  const [s, setS] = useState({ w: innerWidth, h: innerHeight })
-  useEffect(() => { const f = () => setS({ w: innerWidth, h: innerHeight }); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
-  return s
+  // build: the same fall, paced so each ingredient can be seen landing before the next
 }
 
 function layout(dish, view, { w: vw, h: vh }) {
@@ -30,7 +26,7 @@ function layout(dish, view, { w: vw, h: vh }) {
   const He = exp[exp.length - 1] + L[L.length - 1].w * L[L.length - 1].ar
   const ex = view === 'explode' || view === 'assemble'
   const narrow = vw < 700
-  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? [0.12, 0.63] : [0.19, 0.83]
+  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh) : [0.19, 0.83]
   const avail = (b - t) * vh
   const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 420)
   const cx = ex ? vw * (narrow ? 0.33 : 0.42) : vw / 2
@@ -72,7 +68,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
 
   // gravity simulation in screen px (y down). Layer i rests at rest[i] and never passes through the layer below.
   function fall(kind, g, fromAssemble) {
-    const P = PHYS[kind]
+    const P = fromAssemble ? PHYS.build : PHYS[kind]
     const Wd = g.Wd, { w: vw, h: vh } = size
     // where the finished stack should end up: centred in the space between the copy and the buttons
     const Ha = Math.max(...L.map((l) => l.ya + l.w * l.ar))
@@ -126,7 +122,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
       if (settled) quiet += dt; else quiet = 0
       if (quiet > 0.15) {
         setBuilding(false)
-        if (kind === 'intro' && !fromAssemble) { introDone.current = true; setBuilt(true) } else setTimeout(() => cb.current.onDone(), 250)
+        if (kind === 'intro' && !fromAssemble) { introDone.current = true; setBuilt(true) } else { const d = setTimeout(() => cb.current.onDone(), 250); anims.current.push({ stop: () => clearTimeout(d) }) }
         return
       }
       raf.current = requestAnimationFrame(tick)
@@ -138,10 +134,12 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
     stop()
     if (view === 'assemble') {
       // same build as the first load: clear the column off the top of the screen, then drop everything in again
-      setBuilt(false); setBuilding(true)
+      setBuilt(false); setBuilding(!reduced)
       const lay = layout(dish, 'reveal', size)
-      if (reduced) fall('intro', lay, true)
-      else {
+      if (reduced) {
+        const tm = setTimeout(() => cb.current.onDone(), 200) // no falling: go straight to the finished dish
+        anims.current.push({ stop: () => clearTimeout(tm) })
+      } else {
         L.forEach((_, i) => anims.current.push(animate(M[i].y, -g.Wd * (1.2 + (n - i) * 0.15), { duration: 0.45, ease: [0.5, 0, 0.9, 0.5], delay: (n - 1 - i) * 0.035 })))
         const tm = setTimeout(() => fall('intro', lay, true), 450 + n * 35)
         anims.current.push({ stop: () => clearTimeout(tm) })
@@ -165,7 +163,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
 
   const t = (o) => (reduced ? { duration: 0 } : o)
   return (
-    <div className="pstage" role="img" aria-label={`Photo of ${dish.name}`}>
+    <div className={'pstage' + (view === 'explode' ? '' : ' stacked')} role="img" aria-label={`Photo of ${dish.name}`}>
       <motion.div
         className="pshadow"
         initial={{ x: g.cx, y: g.base, scaleX: 0.2, opacity: 0 }}

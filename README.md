@@ -1,12 +1,15 @@
 # The Melbourne Roastery — interactive 3D menu (prototype)
 
-React 18 + framer-motion (UI) + React Three Fiber / drei (3D). The burger uses real cut-out photos (generated in Figma, backgrounds removed) in `src/assets/burger`, animated by `src/photo/PhotoStage.jsx`. Pizza, mocha and cake are still procedural 3D. `SINGLE=1 npx vite build --outDir dist-single` makes one self-contained HTML file.
+A hardcover restaurant menu that opens by itself, with real page turning. Tapping a dish leaves the book for a stage where its ingredients come together. React 18 + framer-motion, with the book in Three.js (React Three Fiber / drei).
 
-- `npm install` then `npm run dev` (or `npx vite`) for local dev; `npx vite build` writes `dist/index.html`.
-- Dishes live in `src/dishes/*.jsx`: each exports name, price, tagline and a list of layers (name, description, assembled y, height, 3D component).
-- Scene, camera framing, explode/assemble springs: `src/three/Stage.jsx`.
-- Deep links: `#burger`, `#pizza`, `#mocha`, `#cake` open straight into the ingredient view (useful for per-item QR codes).
-- Design tokens follow `/design-system/cafe-3d-menu/MASTER.md`.
+- `npm install` then `npm run dev` for local dev; `npm run build` writes `dist/`.
+- `SINGLE=1 npx vite build --outDir dist-single` makes one self-contained HTML file that opens with a double-click. In PowerShell, run `$env:SINGLE=1` first, and `Remove-Item Env:SINGLE` afterwards. Opening the `index.html` in this folder directly only shows "loading the menu…", because it needs the dev server or a build.
+- Dishes live in `src/dishes/*.jsx`: id, category, name, price, tagline and a list of layers (name, description), ordered bottom to top. `src/menu/menu.js` lists the dishes in page order and holds the restaurant name and the price format (Indian rupees, e.g. ₹14.50, with Indian digit grouping). Clicking the logo, in the book or on a dish, takes the visitor back to the closed cover, which opens again after two seconds. The book's pages are drawn from this data.
+- The book is in `src/book`, the dish stage in `src/food`, and the ingredient animations in `src/photo`. `src/three/Stage.jsx` is a 3D fallback for dishes without photos; no current dish uses it.
+- The last page is remembered on the visitor's device.
+- Deep links: `#burger`, `#pizza`, `#parfait`, `#cake` skip the cover and open straight into the ingredient view (useful for per-item QR codes).
+- Devices without WebGL get a plain scrolling menu. Add `?flat` to the address to preview it.
+- Design tokens are the CSS variables at the top of `src/style.css`.
 
 ## Hosting for QR codes (GitHub Pages)
 `.github/workflows/pages.yml` builds and deploys on every push to `main`. Turn it on once in **Settings → Pages → Source: GitHub Actions**. The menu is then at `https://debarjun-sen.github.io/melbourne-cafe-menu/`, and `…/#burger` etc. open a single dish.

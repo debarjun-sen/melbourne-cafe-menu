@@ -3,6 +3,9 @@ import { motion } from 'framer-motion'
 
 const FEATHER = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%)'
 
+// top and bottom of the finished dish in the reveal view, as fractions of the screen height
+export const revealBand = (vh) => (vh < 520 ? [0.04, 0.5] : [0.1, Math.min(0.56, 1 - 330 / vh)]) // the text and buttons below need about 330px
+
 export function useSize() {
   const [s, setS] = useState({ w: innerWidth, h: innerHeight })
   useEffect(() => { const f = () => setS({ w: innerWidth, h: innerHeight }); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
@@ -27,6 +30,8 @@ export default function Column({ dish, items, show, selected, hovered, onHover, 
   placed.forEach((p, k) => p.labels.forEach(([li, at]) => labels.push({ li, k, y: p.y + p.h * at, x: cx + (maxW * U) / 2 + 8 })))
   labels.sort((a, b) => a.y - b.y)
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 34) labels[i].y = labels[i - 1].y + 34
+  // ...and kept above the buttons
+  for (let i = labels.length - 1, max = bot - 8; i >= 0; i--, max -= 34) if (labels[i].y > max) labels[i].y = max
   const n = items.length
   const owner = (li) => placed.findIndex((p) => p.labels.some(([l]) => l === li))
   const t = (o) => (reduced ? { duration: 0 } : o)

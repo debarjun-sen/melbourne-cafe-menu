@@ -116,7 +116,7 @@ const PHOTO = {
 }
 
 const dish = {
-  id: 'pizza', cat: 'Wood-fired', name: 'Margherita Nera', price: 16,
+  id: 'pizza', cat: 'Wood-fired', name: 'Margherita Nera', price: 16, hot: true,
   tagline: 'Forty-eight-hour dough, blistered at 450°C and finished with basil.',
   R: 1.34, elev: 0.42, gap: 0.85, shift: 0.75,
   layers: [

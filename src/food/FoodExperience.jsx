@@ -1,0 +1,149 @@
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, animate } from 'framer-motion'
+import { BRAND, ingredientsOf, price } from '../menu/menu'
+import { Arrow, EASE, ErrorBoundary, fade } from '../ui'
+import PhotoStage from '../photo/PhotoStage'
+import ParfaitStage from '../photo/ParfaitStage'
+import CakeStage from '../photo/CakeStage'
+
+const Stage3D = lazy(() => import('../three/Stage')) // for dishes that have no photos
+const SCENES = { parfait: ParfaitStage, cake: CakeStage }
+const VIEWS = ['explode', 'assemble', 'reveal']
+
+// price that counts up to its new value (ease-out, 650 ms)
+function Count({ value }) {
+  const ref = useRef(null), last = useRef(value)
+  useEffect(() => {
+    const from = last.current; last.current = value
+    const c = animate(from, value, { duration: 0.65, ease: [0.33, 1, 0.68, 1], onUpdate: (v) => { if (ref.current) ref.current.textContent = price(v) } })
+    return () => c.stop()
+  }, [value])
+  return <span ref={ref} className="count-up">{price(last.current)}</span>
+}
+
+// One dish on its own stage: ingredients (explode), assembly (assemble) and the finished dish (reveal).
+export default function FoodExperience({ dish, start, reduced, onBack, onNext, onHome }) {
+  const [view, setView] = useState(start)
+  const [sel, setSel] = useState(null)
+  const [hov, setHov] = useState(null)
+  const [step, setStep] = useState(-1)
+  const rot = useRef({ y: 0.6, vel: 0, drag: false, idle: 9, lx: 0 })
+  const timer = useRef()
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const go = useCallback((v) => { clearTimeout(timer.current); setSel(null); setStep(-1); setView(v) }, [])
+  const replay = () => { go('explode'); timer.current = setTimeout(() => setView('assemble'), reduced ? 300 : 1500) }
+  // a late "done" from a skipped or interrupted build must not change the view
+  const done = useCallback(() => setView((v) => (v === 'assemble' ? 'reveal' : v)), [])
+
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape') onBack() }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [onBack])
+
+  // drag to rotate (3D stage only)
+  const down = (e) => { const r = rot.current; r.drag = true; r.lx = e.clientX; r.vel = 0; r.idle = 0 }
+  const move = (e) => { const r = rot.current; if (!r.drag) return; const dx = e.clientX - r.lx; r.lx = e.clientX; r.y += dx * 0.012; r.vel = dx * 0.6; r.idle = 0 }
+  const up = () => { rot.current.drag = false }
+
+  const n = dish.layers.length
+  const L = sel != null ? dish.layers[sel] : null
+  const Scene = SCENES[dish.id] ?? (dish.photo ? PhotoStage : Stage3D)
+  const ingredients = ingredientsOf(dish)
+  const word = dish.cat === 'Coffee' ? 'drink' : 'dish'
+
+  return (
+    <>
+      <div className={'set on-' + view} aria-hidden="true"><i className="lamps" /><i className="pool" /><i className="table" /></div>
+      <div className="stagewrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
+        <ErrorBoundary fallback={<div className="loading">This dish could not be shown. Please go back to the menu.</div>}>
+          <Suspense fallback={<div className="loading">Warming the oven…</div>}>
+            {/* a slow push-in while the dish is built */}
+            <motion.div className="cam" animate={{ scale: view === 'assemble' ? 1.04 : 1 }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE }}>
+              <Scene dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={done} rot={rot} reduced={reduced} />
+            </motion.div>
+          </Suspense>
+        </ErrorBoundary>
+        {dish.hot && view === 'reveal' && !reduced && <div className="steam" aria-hidden="true"><i /><i /><i /></div>}
+      </div>
+
+      <header className="top">
+        <div className="lead">
+          <button className="brand home" onClick={onHome} aria-label={`${BRAND.name}, back to the cover`}><span className="mark" aria-hidden="true">{BRAND.mark}</span></button>
+          <button className="ghost" onClick={onBack}><Arrow dir={-1} /> Menu</button>
+        </div>
+        <ol className="steps" aria-label="Progress">
+          {['Ingredients', 'Assemble', 'Reveal'].map((s, i) => <li key={s} className={VIEWS.indexOf(view) >= i ? 'on' : ''}>{s}</li>)}
+        </ol>
+      </header>
+
+      <AnimatePresence mode="wait">
+        {view !== 'reveal' && (
+          <motion.section key="x" className="title small" {...fade}>
+            <h1>{dish.name}</h1>
+            <p className="tag">{ingredients.length} ingredients · {dish.base != null && view === 'assemble' ? <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} /> : price(dish.price)}</p>
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      <div className="bottom">
+        <AnimatePresence mode="wait">
+          {view === 'explode' && !L && (
+            <motion.div key="ex" {...fade} className="panel">
+              <p className="hint">Tap any ingredient to see what goes into it.</p>
+              <button className="cta pulse" onClick={() => setView('assemble')}>Assemble the {word}</button>
+            </motion.div>
+          )}
+
+          {view === 'explode' && L && (
+            <motion.div key={'sel' + sel} {...fade} className="sheet" role="dialog" aria-label={L.name}>
+              <div className="sheethead">
+                <span className="count">{sel + 1} / {n}</span>
+                <button className="x" aria-label="Close" onClick={() => setSel(null)}>×</button>
+              </div>
+              <h2>{L.name}</h2>
+              <p>{L.desc}</p>
+              <div className="row">
+                <button className="round" aria-label="Previous ingredient" onClick={() => setSel((sel + n - 1) % n)}><Arrow dir={-1} /></button>
+                <button className="cta" onClick={() => { setSel(null); setView('assemble') }}>Assemble</button>
+                <button className="round" aria-label="Next ingredient" onClick={() => setSel((sel + 1) % n)}><Arrow /></button>
+              </div>
+            </motion.div>
+          )}
+
+          {view === 'assemble' && (
+            <motion.div key="as" {...fade} className="panel">
+              <p className="adding" aria-live="polite">
+                <span>Adding</span>
+                <AnimatePresence initial={false}>
+                  <motion.b key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0 } }} transition={{ duration: 0.25 }}>
+                    {step >= 0 ? dish.layers[step].name : '…'}
+                  </motion.b>
+                </AnimatePresence>
+              </p>
+              <div className="bar">{dish.layers.map((l, i) => <i key={l.id} className={i <= step ? 'on' : ''} />)}</div>
+              <button className="ghost" onClick={() => setView('reveal')}>Skip</button>
+            </motion.div>
+          )}
+
+          {view === 'reveal' && (
+            <motion.div key="rv" className="reveal" initial="i" animate="a" exit={{ opacity: 0, transition: { duration: 0.18 } }} variants={{ a: { transition: { staggerChildren: 0.12, delayChildren: 0.25 } } }}>
+              <motion.h1 variants={{ i: { opacity: 0, y: 20, letterSpacing: '0.16em' }, a: { opacity: 1, y: 0, letterSpacing: '0.01em', transition: { duration: 0.9, ease: EASE } } }}>{dish.name}</motion.h1>
+              <motion.p className="price" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{price(dish.price)}</motion.p>
+              <motion.p className="tag" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{dish.tagline}</motion.p>
+              <motion.p className="made" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{ingredients.join(' · ')}</motion.p>
+              <motion.div className="row" variants={{ i: { opacity: 0, y: 12 }, a: { opacity: 1, y: 0 } }}>
+                <button className="ghost" onClick={replay}>Replay</button>
+                <button className="ghost" onClick={() => go('explode')}>Ingredients</button>
+                <button className="ghost" onClick={onNext}>Next dish</button>
+                <button className="cta" onClick={onBack}>Back to the menu</button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <ul className="sr">{dish.layers.map((l) => <li key={l.id}>{l.name}: {l.desc}</li>)}</ul>
+    </>
+  )
+}

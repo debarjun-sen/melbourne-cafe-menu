@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Interactive café menu for phones, opened from QR codes. React 18 + framer-motion, with a 3D hardcover book in React Three Fiber/drei. Plain JavaScript, built with Vite.
+
+## Commands
+
+- `npm install`, then `npm run dev`
+- `npm run build` writes `dist/`; `npm run preview` serves it
+- Single self-contained HTML file: `SINGLE=1 npx vite build --outDir dist-single` (PowerShell: `$env:SINGLE=1; npx vite build --outDir dist-single; Remove-Item Env:SINGLE`)
+
+There are no tests and no linter.
+
+Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`, Node 20, `npm ci`). Vite's `base` is `./` so the build works under the Pages subpath; import assets from `src/assets` rather than using root-absolute URLs.
+
+## Architecture
+
+`src/App.jsx` only switches between two independent experiences: the menu book (`src/book`) and the dish stage (`src/food`), which fades in on top of it. The book stays mounted but stops rendering once fully covered. Tapping a dish starts it in `assemble`; a URL hash matching a dish `id` starts it in `explode` and skips the cover. These hashes are used in QR codes, so renaming an `id` breaks printed codes.
+
+### Book
+
+- `BookExperience.jsx` holds the state and HTML controls. Position is `spread * 2 + side`: wide screens move by spread, narrow ones by single page. Spread 0 is endpaper + contents; spread n is `DISHES[n - 1]`. Only the dish id of the last page is stored, never animation state.
+- `bookModel.js` is the geometry and motion, with no React. `stepMotion` can be retargeted at any moment and keeps pages a minimum distance apart; together with `bendLeaf` (page angle always within 0..π and increasing with progress) this is what prevents pages crossing. Changing the bend or the gaps can break that.
+- `BookScene.jsx` renders with `frameloop="demand"` and manual shadow updates: anything that animates must call `invalidate()`, and set `gl.shadowMap.needsUpdate` if it moves geometry.
+- `Candles.jsx` animates the flames (a noise shader per candle) and drives the two warm point lights from the same flicker; it calls `invalidate()` every frame, so the book scene renders continuously while visible.
+- The logo (book header, dish header, flat menu) calls `restart` in `App.jsx`: it closes any dish and bumps `home`, which makes `BookExperience` close the book in place. The 2-second hold only starts once `BookScene` reports the cover fully shut (`onClosed`), and `stepMotion` keeps the closing cover behind the first leaf.
+- `pageArt.js` draws pages onto canvases used as textures, and returns tappable regions in canvas pixels. Moving printed content means moving its region.
+- `FlatMenu.jsx` is the fallback when WebGL is missing, fails or loses its context. Preview with `?flat`.
+
+### Dish stage
+
+`FoodExperience.jsx` moves through `view`: `explode` (labelled ingredients) → `assemble` → `reveal`. It picks the renderer in this order:
+
+1. `SCENES[dish.id]`: a bespoke scene (`ParfaitStage`, `CakeStage`)
+2. `dish.photo`: the generic `PhotoStage`, a stack of cut-out photos with a gravity simulation (burger, pizza)
+3. otherwise `three/Stage.jsx`: procedural 3D, lazy-loaded
+
+All four current dishes use 1 or 2, so the 3D stage is never rendered. The `C` components and `R`/`elev`/`gap`/`shift`/`y`/`h` fields in burger, pizza and cake only feed that fallback; changing them has no visible effect. The stages still support a `hero` view with an intro build, which nothing uses now.
+
+### Stage contract
+
+Every stage receives `dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced` (the 3D stage also gets `rot` for drag rotation). During `assemble` it must:
+
+- call `onStep(layerIndex)` as each layer lands; this drives the "Adding…" text, progress bar and running price
+- call `onDone()` at the end, including when `reduced` is true, or the view never reaches `reveal`
+
+Photo stages animate framer-motion `motionValue`s imperatively. A layout effect keyed on view and layout calls `stop()` to cancel all running animations and timers before starting new ones; register any new timer or animation through the existing helpers so it gets cancelled.
+
+### Dish data
+
+`src/dishes/*.jsx` each default-export a dish; new ones must be added to `DISHES` in `src/menu/menu.js`, next to others of the same category. `layers` is ordered bottom to top, and its **indices** are the shared key between `FoodExperience` and the stages, so reordering layers means updating everything below:
+
+- **PhotoStage dishes**: a `PHOTO` map keyed by layer id is merged into `dish.photo.layers`. `w` is width relative to the base layer, `ar` is image height/width, `ya` is the assembled bottom offset in base widths. Pizza computes `ya` through its `ph()` helper.
+- **Scene dishes**: the `COLUMN` array in the stage file defines the `explode` view, rendered by the shared `photo/Column.jsx`. Its `labels: [[layerIndex, at]]` refer to dish layers, and one photo can carry several labels.
+- **Finished photo** on the menu page: composed from `dish.photo`, or from `dish.finished` for scene dishes. A dish with neither gets an emblem instead.
+- **Parfait**: `BANDS[i]` (in `photo/parfaitData.js`) corresponds to `layers[i + 1]` because layer 0 is the jar. Its layers also need `short` and `word` (jar label and background word). `base` plus the sum of each layer's `add` must equal `price`, since the price counts up during assembly.
+
+If an image is replaced with one of different proportions, update its hard-coded `ar`/`sar`.
+
+Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (the reveal band is `revealBand` in `Column.jsx`). Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
+
+Design tokens are the CSS variables at the top of `src/style.css`.

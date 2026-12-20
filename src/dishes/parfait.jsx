@@ -1,9 +1,13 @@
+import { JAR, BANDS, glassP } from '../photo/parfaitData'
+
 // Berry Cloud Parfait: photo-built in a glass jar by src/photo/ParfaitStage.jsx (no 3D model).
 export default {
   id: 'parfait', cat: 'Breakfast', name: 'Berry Cloud Parfait', price: 10.5, base: 3.5,
   tagline: 'Granola, Greek yogurt and berry compote, layered by hand under a whipped cloud.',
+  // finished photo for the menu page: images stacked in one box (ar = height/width, box = left, top, width, height)
+  finished: { ar: JAR, stack: [...BANDS, { src: glassP, box: [0, 0, 1, 1] }] },
   layers: [
-    { id: 'jar', name: 'Glass jar', short: 'The jar', desc: 'A 350 ml mason jar, so you can see every layer.', add: 0 },
+    { id: 'jar', vessel: true, name: 'Glass jar', short: 'The jar', desc: 'A 350 ml mason jar, so you can see every layer.', add: 0 },
     { id: 'granola', name: 'House-made granola', short: 'Granola', word: 'the base', desc: 'Oats, almonds and honey, slow-toasted in-house. 60 g.', add: 1.2 },
     { id: 'yogurt', name: 'Greek yogurt', short: 'Greek yogurt', word: 'greek yogurt', desc: 'Thick, strained full-cream Greek yogurt. 100 g.', add: 1.4 },
     { id: 'compote', name: 'Berry compote', short: 'Berry compote', word: 'berry swirl', desc: 'Strawberries and raspberries, gently cooked down. 80 g.', add: 1.1 },

@@ -1,14 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate, useMotionTemplate } from 'framer-motion'
-import Column, { useSize } from './Column'
-import glassP from '../assets/parfait/glass.webp'
-import bGranola from '../assets/parfait/band-granola.webp'
-import bYogurt from '../assets/parfait/band-yogurt.webp'
-import bCompote from '../assets/parfait/band-compote.webp'
-import bHoney from '../assets/parfait/band-honey.webp'
-import bCloud from '../assets/parfait/band-cloud.webp'
-import bBerries from '../assets/parfait/band-berries.webp'
-import bCrunch from '../assets/parfait/band-crunch.webp'
+import Column, { revealBand, useSize } from './Column'
+import { JAR, BANDS, glassP } from './parfaitData'
 import granolaP from '../assets/parfait/granola.webp'
 import yogurtP from '../assets/parfait/yogurt.webp'
 import compoteP from '../assets/parfait/compote.webp'
@@ -19,17 +12,7 @@ import crunchP from '../assets/parfait/crunch.webp'
 
 // Parfait: one jar fills layer by layer. Each step shows a large faded word behind the jar, the ingredient drops into
 // the jar mouth and disappears into the rising layer, and the layer is named beside the jar.
-const JAR = 1160 / 600 // jar photo height / width
-// bands: [left, top, width, height] as fractions of the jar box; sprite = the falling ingredient (w in jar widths)
-const BANDS = [
-  { src: bGranola, box: [0.08, 0.7216, 0.8267, 0.2388], sprite: granolaP, sw: 0.62, sar: 0.633 },
-  { src: bYogurt, box: [0.0733, 0.6181, 0.8483, 0.2819], sprite: yogurtP, sw: 0.56, sar: 0.677 },
-  { src: bCompote, box: [0.0633, 0.3707, 0.8717, 0.319], sprite: compoteP, sw: 0.6, sar: 0.648 },
-  { src: bHoney, box: [0.0633, 0.3448, 0.8733, 0.2172], sprite: honeyP, sw: 0.34, sar: 1.544, honey: true },
-  { src: bCloud, box: [0.0467, 0.2034, 0.91, 0.2147], sprite: cloudP, sw: 0.5, sar: 1.253 },
-  { src: bBerries, box: [0.0417, 0.0121, 0.9183, 0.256], sprite: berriesP, sw: 0.62, sar: 0.833, land: true },
-  { src: bCrunch, box: [0.0417, 0.0121, 0.9167, 0.256], crumbs: true },
-]
+
 // where each layer's label points (fraction of jar height)
 const LABEL_Y = [0.84, 0.69, 0.5, 0.385, 0.27, 0.12, 0.05]
 
@@ -45,7 +28,7 @@ const COLUMN = [
 ]
 
 function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? [0.12, 0.64] : view === 'assemble' ? [0.24, 0.72] : [0.26, 0.7]
+  const [t, b] = view === 'reveal' ? revealBand(vh) : view === 'assemble' ? [0.24, 0.72] : [0.26, 0.7]
   const Hg = Math.min((b - t) * vh, vw * 0.52 * JAR)
   const Wg = Hg / JAR
   const cx = view === 'assemble' && vw < 700 ? vw * 0.36 : view === 'assemble' ? vw * 0.44 : vw / 2

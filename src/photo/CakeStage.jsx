@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import Column, { useSize } from './Column'
+import Column, { revealBand, useSize } from './Column'
 import wholeP from '../assets/cake/whole.webp'
 import sliceP from '../assets/cake/slice.webp'
 import splashP from '../assets/cake/splash.webp'
@@ -34,7 +34,7 @@ const COLUMN = [
 ]
 
 function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? [0.13, 0.62] : [0.27, 0.71]
+  const [t, b] = view === 'reveal' ? revealBand(vh) : [0.27, 0.71]
   const W = Math.min(((b - t) * vh) / WAR, vw * 0.72, 440)
   return { W, cx: vw / 2, cy: (t * vh + b * vh) / 2 }
 }

@@ -1,3 +1,4 @@
+import wholeP from '../assets/cake/whole.webp'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { lathe, disc, roughen, colorize, displace, mix, smooth, fbm, rand, reseed, matrices, leafGeo, bumpTex } from '../three/geo'
@@ -105,6 +106,7 @@ const Garnish = () => {
 export default {
   id: 'cake', cat: 'Desserts', name: 'Midnight Berry Gâteau', price: 9,
   tagline: 'Dark chocolate sponge, vanilla bean cream and a mirror ganache.',
+  finished: { ar: 0.93, stack: [{ src: wholeP, box: [0, 0, 1, 1] }] },
   R: 1.05, elev: 0.36, gap: 0.42, shift: 0.75,
   layers: [
     { id: 'biscuit', name: 'Hazelnut sablé', desc: 'A buttery biscuit base with toasted Piedmont hazelnuts.', y: 0, h: 0.14, C: Biscuit },

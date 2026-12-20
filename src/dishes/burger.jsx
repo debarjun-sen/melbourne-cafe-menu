@@ -166,7 +166,7 @@ const PHOTO = {
 }
 
 const dish = {
-  id: 'burger', cat: 'Burgers', name: 'Smash Royale', price: 14.5,
+  id: 'burger', cat: 'Burgers', name: 'Smash Royale', price: 14.5, hot: true,
   tagline: 'Double-seared beef, aged cheddar and a toasted brioche crown.',
   R: 1.15, elev: 0.3, gap: 0.42, shift: 0.75,
   layers: [
