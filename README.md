@@ -8,7 +8,7 @@ A hardcover restaurant menu that opens by itself, with real page turning. Tappin
 - Dishes live in `src/dishes/*.jsx`: id, category, name, price, tagline and a list of layers (name, description), ordered bottom to top. `src/menu/menu.js` joins the dishes to their categories and holds the restaurant name and the price format (whole Indian rupees, e.g. ₹350, with Indian digit grouping). Clicking the logo, in the book or on a dish, takes the visitor back to the closed cover, which opens again after two seconds. The book's pages are drawn from this data.
 - The book is in `src/book`, the dish stage in `src/food`, and the ingredient animations in `src/photo`. `src/three/Stage.jsx` is a 3D fallback for dishes without photos; no current dish uses it.
 - The last page is remembered on the visitor's device.
-- Deep links: `#burger`, `#pizza`, `#parfait`, `#cake` skip the cover and open straight into the ingredient view (useful for per-item QR codes).
+- Deep links: `#burger`, `#pizza`, `#parfait`, `#cake`, `#cappuccino` skip the cover and open straight into the ingredient view (useful for per-item QR codes).
 - Devices without WebGL get a plain scrolling menu. Add `?flat` to the address to preview it.
 - Design tokens are the CSS variables at the top of `src/style.css`.
 

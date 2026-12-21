@@ -5,9 +5,10 @@ import { Arrow, EASE, ErrorBoundary, fade } from '../ui'
 import PhotoStage from '../photo/PhotoStage'
 import ParfaitStage from '../photo/ParfaitStage'
 import CakeStage from '../photo/CakeStage'
+import CappuccinoStage from '../photo/CappuccinoStage'
 
 const Stage3D = lazy(() => import('../three/Stage')) // for dishes that have no photos
-const SCENES = { parfait: ParfaitStage, cake: CakeStage }
+const SCENES = { parfait: ParfaitStage, cake: CakeStage, cappuccino: CappuccinoStage }
 const VIEWS = ['explode', 'assemble', 'reveal']
 // the details rise from below while the stage lifts the finished dish
 const rise = { i: { opacity: 0, y: 44 }, a: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } } }
@@ -52,7 +53,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
   const L = sel != null ? dish.layers[sel] : null
   const Scene = SCENES[dish.id] ?? (dish.photo ? PhotoStage : Stage3D)
   const ingredients = ingredientsOf(dish)
-  const word = dish.cat === 'Coffee' ? 'drink' : 'dish'
+  const word = dish.drink ? 'drink' : 'dish'
 
   // the finished dish's text and buttons. An invisible copy is always laid out, so the stage knows how much room they take.
   const details = (

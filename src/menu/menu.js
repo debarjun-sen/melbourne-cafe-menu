@@ -2,6 +2,7 @@ import burger from '../dishes/burger'
 import pizza from '../dishes/pizza'
 import parfait from '../dishes/parfait'
 import cake from '../dishes/cake'
+import cappuccino from '../dishes/cappuccino'
 import SECTIONS from './items'
 
 export const BRAND = { name: 'The Melbourne Roastery', lines: ['Melbourne', 'Roastery'], mark: 'M' }
@@ -15,7 +16,7 @@ const valid = (d) => {
   if (!ok) console.warn('Menu item skipped, missing id, name, price or layers:', d?.id ?? d)
   return ok
 }
-const dishes = [burger, pizza, parfait, cake].filter(valid)
+const dishes = [burger, pizza, parfait, cake, cappuccino].filter(valid)
 
 // One entry per category: { name, items }. Animated dishes come first and carry their id in `dish`; the rest are plain items.
 // A dish whose `cat` is not in items.js gets a category of its own at the end.

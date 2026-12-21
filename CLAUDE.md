@@ -33,11 +33,11 @@ Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`, Nod
 
 `FoodExperience.jsx` moves through `view`: `explode` (labelled ingredients) → `assemble` → `reveal`. It picks the renderer in this order:
 
-1. `SCENES[dish.id]`: a bespoke scene (`ParfaitStage`, `CakeStage`)
+1. `SCENES[dish.id]`: a bespoke scene (`ParfaitStage`, `CakeStage`, `CappuccinoStage`)
 2. `dish.photo`: the generic `PhotoStage`, a stack of cut-out photos with a gravity simulation (burger, pizza)
 3. otherwise `three/Stage.jsx`: procedural 3D, lazy-loaded
 
-All four current dishes use 1 or 2, so the 3D stage is never rendered. The `C` components and `R`/`elev`/`gap`/`shift`/`y`/`h` fields in burger, pizza and cake only feed that fallback; changing them has no visible effect. The stages still support a `hero` view with an intro build, which nothing uses now.
+All current dishes use 1 or 2, so the 3D stage is never rendered. The `C` components and `R`/`elev`/`gap`/`shift`/`y`/`h` fields in burger, pizza and cake only feed that fallback; changing them has no visible effect. The stages still support a `hero` view with an intro build, which nothing uses now.
 
 ### Stage contract
 
@@ -57,8 +57,10 @@ Photo stages animate framer-motion `motionValue`s imperatively. A layout effect 
 - **Finished photo** on the menu page: composed from `dish.photo`, or from `dish.finished` for scene dishes. A dish with neither gets an emblem instead.
 - **Parfait**: `BANDS[i]` (in `photo/parfaitData.js`) corresponds to `layers[i + 1]` because layer 0 is the jar. Its layers also need `short` and `word` (jar label and background word). `base` plus the sum of each layer's `add` must equal `price`, since the price counts up during assembly.
 
+- **Cappuccino**: `frame(t)` in `CappuccinoStage.jsx` gives the whole scene for a moment of the build, from one clock (not framer-motion). `coffeeShader.js` paints the coffee, streams and steam in WebGL over the photo of the empty cup; without WebGL the finished photo fades in instead. `cup.webp`, `finished.webp` and `surfaces.webp` are cut from photos aligned to the pixel, and positions in both files are pixels of that 1264 px photo, so replace them only as a set. The loop keeps running in `reveal` for the steam.
+
 If an image is replaced with one of different proportions, update its hard-coded `ar`/`sar`.
 
-Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (`buildBand` and `revealBand` in `Column.jsx`; the cake and parfait have their own build bands). Dishes are built centred on the screen and rise to the reveal band as the details appear, all with the `LIFT` transition: `PhotoStage` moves its layers, the scene stages use `useGlide`. The reveal band ends just above the details: `FoodExperience` measures an invisible copy of them (`.sizer`) and passes `textTop` to the stage. Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
+Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (`buildBand` and `revealBand` in `Column.jsx`; the cake, parfait and cappuccino have their own build bands). Dishes are built centred on the screen and rise to the reveal band as the details appear, all with the `LIFT` transition: `PhotoStage` moves its layers, the scene stages use `useGlide`. The reveal band ends just above the details: `FoodExperience` measures an invisible copy of them (`.sizer`) and passes `textTop` to the stage. Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
 
 Design tokens are the CSS variables at the top of `src/style.css`.

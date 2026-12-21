@@ -6,7 +6,7 @@ export default [
   { name: 'All-Day Breakfast', items: [{ name: 'Smashed Avocado Toast' }, { name: 'Masala Omelette' }, { name: 'Buttermilk Pancakes' }] },
   { name: 'Burgers', items: [{ name: 'Crispy Chicken Burger' }, { name: 'Paneer Tikka Burger' }] },
   { name: 'Wood-fired', items: [{ name: 'Garden Vegetable Pizza' }, { name: 'Smoked Chicken Pizza' }] },
-  { name: 'Hot Coffee', items: [{ name: 'Espresso' }, { name: 'Cappuccino' }, { name: 'Flat White' }, { name: 'Café Latte' }, { name: 'Mocha' }] },
+  { name: 'Hot Coffee', items: [{ name: 'Espresso' }, { name: 'Flat White' }, { name: 'Café Latte' }, { name: 'Mocha' }] },
   { name: 'Cold Brew', items: [{ name: 'Classic Cold Brew' }, { name: 'Vanilla Cream Cold Brew' }, { name: 'Orange Cold Brew' }] },
   { name: 'Matcha', items: [{ name: 'Matcha Latte' }, { name: 'Iced Matcha' }, { name: 'Strawberry Matcha' }] },
   { name: 'Desserts', items: [{ name: 'Baked Cheesecake' }, { name: 'Tiramisu' }] },

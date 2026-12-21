@@ -143,6 +143,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @keyframes cocoa { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .95; } 100% { opacity: 0; transform: translateY(var(--fall, 70px)); } }
 .pcol { position: absolute; inset: 0; }
 .pcolimg { position: absolute; }
+.cap { position: absolute; left: 0; top: 0; display: block; max-width: none; pointer-events: none; user-select: none; will-change: transform, opacity; }
+.cap.jug { filter: drop-shadow(0 14px 16px rgba(0,0,0,.45)); }
+.brew canvas { display: block; width: 100%; height: 100%; }
 .pshadow2 { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.7), transparent); pointer-events: none; }
 .flakes { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 40; }
 .flakes i { position: absolute; left: 0; top: 0; border-radius: 2px; background: linear-gradient(135deg, #f6dc8a, #c9952f 55%, #fff1b8); box-shadow: 0 0 6px rgba(246,220,138,.6); opacity: 0;
