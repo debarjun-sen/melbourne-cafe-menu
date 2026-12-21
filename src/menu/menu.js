@@ -4,8 +4,8 @@ import parfait from '../dishes/parfait'
 import cake from '../dishes/cake'
 
 export const BRAND = { name: 'The Melbourne Roastery', lines: ['Melbourne', 'Roastery'], mark: 'M' }
-// Indian rupees with Indian digit grouping, e.g. ₹14.50 or ₹1,25,000.00
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// Indian rupees with Indian digit grouping, whole rupees only, e.g. ₹350 or ₹1,25,000
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 })
 export const price = (p) => money.format(p)
 
 // A dish with broken data is left out of the menu rather than crashing it.
