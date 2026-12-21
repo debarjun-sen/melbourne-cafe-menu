@@ -200,7 +200,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
         const cyl = g.base - (g.exp[i] + l.w * l.ar * 0.45) * g.Wd
         const on = view === 'explode'
         return (
-          <motion.div key={l.id} className="pl-anchor" initial={false} animate={{ x: g.cx + g.Wd * 0.58, y: cyl }} transition={t({ type: 'spring', stiffness: 70, damping: 16 })}>
+          <motion.div key={l.id} className="pl-anchor" style={{ '--room': `${size.w - g.cx - g.Wd * 0.58}px` }} initial={false} animate={{ x: g.cx + g.Wd * 0.58, y: cyl }} transition={t({ type: 'spring', stiffness: 70, damping: 16 })}>
             <button
               type="button"
               className={'lbl' + (on ? ' on' : '') + (selected === i ? ' sel' : '') + (hovered === i ? ' hov' : '')}

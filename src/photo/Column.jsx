@@ -90,7 +90,7 @@ export default function Column({ dish, items, show, selected, hovered, onHover, 
       {labels.map((l, j) => {
         const L = dish.layers[l.li]
         return (
-          <div key={l.li} className="pl-anchor" style={{ transform: `translate(${l.x}px, ${l.y}px)` }}>
+          <div key={l.li} className="pl-anchor" style={{ transform: `translate(${l.x}px, ${l.y}px)`, '--room': `${vw - l.x}px` }}>
             <button
               type="button"
               className={'lbl' + (show ? ' on' : '') + (selected === l.li ? ' sel' : '') + (hovered === l.li ? ' hov' : '')}
