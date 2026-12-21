@@ -1,10 +1,32 @@
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { animate, motion, useMotionValue } from 'framer-motion'
 
 const FEATHER = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%)'
 
 // top and bottom of the finished dish in the reveal view, as fractions of the screen height
 export const revealBand = (vh) => (vh < 520 ? [0.04, 0.5] : [0.1, Math.min(0.56, 1 - 330 / vh)]) // the text and buttons below need about 330px
+
+// the same while the dish is being built: centred on the screen (a little higher on short ones), clear of the title and the progress bar
+export const buildBand = (vh) => (vh < 520 ? [0.15, 0.67] : [0.21, 0.79])
+
+// the finished dish rises from the build position to its place above the details
+export const LIFT = { duration: 1, ease: [0.4, 0, 0.2, 1] }
+
+// Glides a whole scene when a view change gives it a new layout. box = { cx, cy, w } is the dish's centre and width.
+// The scene is laid out at the new place at once and moved back to where it was seen, then released.
+export function useGlide(box, view, reduced) {
+  const x = useMotionValue(0), y = useMotionValue(0), scale = useMotionValue(1)
+  const last = useRef(null)
+  useLayoutEffect(() => {
+    const p = last.current
+    last.current = { ...box, view }
+    if (!p || p.view === view || p.view === 'explode' || reduced) { x.set(0); y.set(0); scale.set(1); return }
+    x.set(p.cx + x.get() - box.cx); y.set(p.cy + y.get() - box.cy); scale.set((p.w * scale.get()) / box.w)
+    const runs = [animate(x, 0, LIFT), animate(y, 0, LIFT), animate(scale, 1, LIFT)]
+    return () => runs.forEach((r) => r.stop())
+  }, [view, box.cx, box.cy, box.w, reduced])
+  return { x, y, scale, transformOrigin: `${box.cx}px ${box.cy}px` }
+}
 
 export function useSize() {
   const [s, setS] = useState({ w: innerWidth, h: innerHeight })

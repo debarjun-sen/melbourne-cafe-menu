@@ -1,4 +1,4 @@
-import { BRAND, DISHES, ingredientsOf, price } from '../menu/menu'
+import { BRAND, CATEGORIES, DISHES, ingredientsOf, price } from '../menu/menu'
 import { finishedPhoto } from '../menu/finishedPhoto'
 
 // Everything printed on the book, drawn to 2D canvases that become textures.
@@ -84,33 +84,89 @@ function emblem(ctx, x, y, r, color) {
 }
 
 // ---------- pages ----------
-// Each drawer returns the tappable areas as [{ x, y, w, h, dish }] in canvas pixels.
-function drawContents(c) {
-  const ctx = startPage(c), cx = TW / 2
+// Each drawer returns the tappable areas in canvas pixels: { x, y, w, h } plus `dish` (open it), `cat` (show that
+// category, null for the list of categories) or neither (does nothing, so a tap there does not turn the page).
+const X0 = 118, X1 = TW - 118
+
+// The first page: the categories, or the items of category `cat`. `t` (0..1) is the progress of the rows fading in.
+function drawContents(c, cat = null, t = 1) {
+  const ctx = startPage(c)
+  const rowIn = (i, n) => { // rows arrive one after another
+    const k = Math.min(1, Math.max(0, t * 1.6 - (i / n) * 0.6)), e = 1 - (1 - k) ** 3
+    ctx.globalAlpha = e; ctx.setTransform(1, 0, 0, 1, 0, (1 - e) * 26)
+  }
+  const regions = cat == null ? drawCategories(ctx, rowIn) : drawItems(ctx, CATEGORIES[cat], rowIn)
+  ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0)
+  folio(ctx, 1)
+  return regions
+}
+
+function drawCategories(ctx, rowIn) {
+  const cx = TW / 2, n = CATEGORIES.length
   emblem(ctx, cx, 176, 54, GOLD)
   ctx.fillStyle = GOLD; ctx.font = `700 66px ${SERIF}`
   spaced(ctx, 'The Menu', cx, 320, 5)
   rule(ctx, cx, 362, 230)
-  const top = 440, block = Math.min(210, (TH - 130 - top) / (DISHES.length || 1))
-  const regions = []
-  let lastCat
-  DISHES.forEach((d, i) => {
-    const y = top + i * block
-    if (d.cat !== lastCat) { ctx.fillStyle = BRONZE; ctx.font = `700 25px ${SANS}`; spaced(ctx, d.cat.toUpperCase(), 118, y, 5, 'left') }
-    lastCat = d.cat
-    const p = price(d.price)
-    ctx.textAlign = 'right'; ctx.fillStyle = GOLD; ctx.font = `700 40px ${SANS}`
-    const pw = ctx.measureText(p).width
-    ctx.fillText(p, TW - 118, y + 56)
+  const top = 420, row = Math.min(140, (TH - 140 - top) / n)
+  return CATEGORIES.map((c, i) => {
+    const y = top + i * row, mid = y + row / 2
+    rowIn(i, n)
+    if (i) { ctx.fillStyle = 'rgba(166,122,67,.35)'; ctx.fillRect(X0, y, X1 - X0, 1.5) }
+    ctx.strokeStyle = GOLD; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.beginPath(); ctx.moveTo(X1 - 14, mid - 12); ctx.lineTo(X1 - 2, mid); ctx.lineTo(X1 - 14, mid + 12); ctx.stroke()
+    ctx.textAlign = 'right'; ctx.fillStyle = SOFT; ctx.font = `400 29px ${SANS}`
+    const count = `${c.items.length} ${c.items.length === 1 ? 'item' : 'items'}`
+    ctx.fillText(count, X1 - 40, mid + 10)
+    const w = ctx.measureText(count).width
     ctx.textAlign = 'left'; ctx.fillStyle = IVORY
-    fitFont(ctx, d.name, TW - 236 - pw - 70, 46, (s) => `700 ${s}px ${SERIF}`)
-    ctx.fillText(d.name, 118, y + 56)
-    leaders(ctx, 118 + ctx.measureText(d.name).width + 16, TW - 118 - pw - 14, y + 50)
-    ctx.fillStyle = SOFT; ctx.font = `400 28px ${SANS}`
-    wrap(ctx, d.tagline ?? '', 118, y + 98, TW - 290, 35)
-    regions.push({ x: 90, y: y - 34, w: TW - 180, h: block - 12, dish: d.id })
+    fitFont(ctx, c.name, X1 - X0 - w - 70, 50, (s) => `700 ${s}px ${SERIF}`)
+    ctx.fillText(c.name, X0, mid + 15)
+    return { x: X0 - 30, y, w: X1 - X0 + 60, h: row, cat: i }
   })
-  folio(ctx, 1)
+}
+
+// Gold marks the dishes that come apart and together; everything else on this page stays ivory.
+function drawItems(ctx, { name, items }, rowIn) {
+  const cx = TW / 2, any = items.some((it) => it.dish)
+  ctx.textAlign = 'left'; ctx.fillStyle = SOFT; ctx.font = `700 30px ${SANS}`
+  ctx.fillText('\u2039  All categories', X0, 138)
+  ctx.fillStyle = IVORY; ctx.textAlign = 'center'
+  fitFont(ctx, name, X1 - X0, 68, (s) => `700 ${s}px ${SERIF}`)
+  ctx.fillText(name, cx, 256)
+  rule(ctx, cx, 302, 230)
+  const top = 356, end = TH - (any ? 200 : 140)
+  const want = items.map((it) => (it.dish ? 262 : it.desc ? 138 : 104)), k = Math.min(1, (end - top) / want.reduce((a, h) => a + h, 0))
+  const regions = [{ x: 62, y: 80, w: 470, h: 110, cat: null }]
+  let y = top
+  items.forEach((it, i) => {
+    const h = want[i] * k, base = y + (it.dish ? 72 : 62) * k, p = it.price == null ? '' : price(it.price)
+    rowIn(i, items.length)
+    if (it.dish) {
+      ctx.fillStyle = 'rgba(216,174,99,.13)'; ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X0 - 28, y, X1 - X0 + 56, h - 20, 22) : ctx.rect(X0 - 28, y, X1 - X0 + 56, h - 20); ctx.fill(); ctx.stroke()
+    }
+    const ink = it.dish ? GOLD : IVORY
+    ctx.textAlign = 'right'; ctx.fillStyle = ink; ctx.font = `700 40px ${SANS}`
+    const pw = p ? ctx.measureText(p).width : 0
+    if (p) ctx.fillText(p, X1, base)
+    ctx.textAlign = 'left'
+    fitFont(ctx, it.name, X1 - X0 - (p ? pw + 70 : 0), it.dish ? 48 : 42, (s) => `${it.dish ? 700 : 400} ${s}px ${SERIF}`)
+    ctx.fillText(it.name, X0, base)
+    if (p) leaders(ctx, X0 + ctx.measureText(it.name).width + 16, X1 - pw - 14, base - 6)
+    if (it.desc) { ctx.fillStyle = SOFT; ctx.font = `400 28px ${SANS}`; wrap(ctx, it.desc, X0, base + 48 * k, X1 - X0, 35 * k) }
+    if (it.dish) {
+      const by = y + h - 46
+      ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(X0, by - 22); ctx.lineTo(X0 + 19, by - 11); ctx.lineTo(X0, by); ctx.fill()
+      ctx.font = `700 28px ${SANS}`; ctx.fillText('See it made', X0 + 32, by - 1)
+    }
+    regions.push({ x: X0 - 28, y, w: X1 - X0 + 56, h, dish: it.dish })
+    y += h
+  })
+  if (any) {
+    ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.textAlign = 'center'; ctx.fillStyle = SOFT; ctx.font = ITALIC.replace('SIZE', 34)
+    ctx.fillText('Tap a dish in gold to watch it come together', cx, TH - 146)
+  }
   return regions
 }
 
@@ -196,10 +252,10 @@ export function drawEndpaper() {
   return c
 }
 
-// The printed faces in reading order: contents, then photo + details per dish.
+// The printed faces in reading order: contents (redrawn when a category opens), then photo + details per dish.
 // Text is drawn at once; photos are filled in by loadPhotos. `onDraw(i)` fires whenever page i changes.
 export function createPages() {
-  const pages = [{ canvas: canvas(), regions: [], draw() { this.regions = drawContents(this.canvas) } }]
+  const pages = [{ canvas: canvas(), regions: [], draw(cat, t) { this.regions = drawContents(this.canvas, cat, t) } }]
   DISHES.forEach((dish, i) => {
     pages.push({ canvas: canvas(), dish, photo: null, regions: [], draw() { this.regions = drawPhotoPage(this.canvas, dish, 2 + i * 2, this.photo) } })
     pages.push({ canvas: canvas(), regions: [], draw() { this.regions = drawDetails(this.canvas, dish, 3 + i * 2) } })

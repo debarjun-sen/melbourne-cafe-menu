@@ -2,6 +2,7 @@ import burger from '../dishes/burger'
 import pizza from '../dishes/pizza'
 import parfait from '../dishes/parfait'
 import cake from '../dishes/cake'
+import SECTIONS from './items'
 
 export const BRAND = { name: 'The Melbourne Roastery', lines: ['Melbourne', 'Roastery'], mark: 'M' }
 // Indian rupees with Indian digit grouping, whole rupees only, e.g. ₹350 or ₹1,25,000
@@ -14,14 +15,20 @@ const valid = (d) => {
   if (!ok) console.warn('Menu item skipped, missing id, name, price or layers:', d?.id ?? d)
   return ok
 }
-// Order here is the page order in the book. Keep dishes of one category next to each other.
-export const DISHES = [burger, pizza, parfait, cake].filter(valid)
+const dishes = [burger, pizza, parfait, cake].filter(valid)
+
+// One entry per category: { name, items }. Animated dishes come first and carry their id in `dish`; the rest are plain items.
+// A dish whose `cat` is not in items.js gets a category of its own at the end.
+const sections = [...SECTIONS, ...[...new Set(dishes.map((d) => d.cat))].filter((c) => !SECTIONS.some((s) => s.name === c)).map((name) => ({ name, items: [] }))]
+export const CATEGORIES = sections
+  .map(({ name, items }) => ({ name, items: [...dishes.filter((d) => d.cat === name).map((d) => ({ name: d.name, desc: d.tagline, price: d.price, dish: d.id })), ...items] }))
+  .filter((c) => c.items.length)
+
+// Page order in the book: the dishes in category order.
+export const DISHES = CATEGORIES.flatMap((c) => c.items.filter((it) => it.dish).map((it) => dishes.find((d) => d.id === it.dish)))
 
 // What is in the dish: each name once, leaving out layers marked `vessel` (the jar it is served in).
 export const ingredientsOf = (dish) => [...new Set(dish.layers.filter((l) => !l.vessel).map((l) => l.name))]
-
-// One entry per category, pointing at its first dish.
-export const CATEGORIES = DISHES.reduce((list, d, i) => (list.some((c) => c.name === d.cat) ? list : [...list, { name: d.cat, first: i }]), [])
 
 // The book: spread 0 is endpaper + contents, spread n is dish n-1 (photo on the left, details on the right).
 export const SPREADS = DISHES.length + 1

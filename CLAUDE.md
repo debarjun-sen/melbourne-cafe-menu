@@ -20,7 +20,8 @@ Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`, Nod
 
 ### Book
 
-- `BookExperience.jsx` holds the state and HTML controls. Position is `spread * 2 + side`: wide screens move by spread, narrow ones by single page. Spread 0 is endpaper + contents; spread n is `DISHES[n - 1]`. Only the dish id of the last page is stored, never animation state.
+- `BookExperience.jsx` holds the state and HTML controls. Position is `spread * 2 + side`: wide screens move by spread, narrow ones by single page. Spread 0 is endpaper + first page; spread n is `DISHES[n - 1]`. Only the dish id of the last page is stored, never animation state.
+- The first page lists `CATEGORIES`, or the items of the category in the `cat` state. `useCategoryPage` in `BookScene.jsx` redraws its canvas when `cat` changes. Gold is reserved there for items that have an animation.
 - `bookModel.js` is the geometry and motion, with no React. `stepMotion` can be retargeted at any moment and keeps pages a minimum distance apart; together with `bendLeaf` (page angle always within 0..π and increasing with progress) this is what prevents pages crossing. Changing the bend or the gaps can break that.
 - `BookScene.jsx` renders with `frameloop="demand"` and manual shadow updates: anything that animates must call `invalidate()`, and set `gl.shadowMap.needsUpdate` if it moves geometry.
 - `Candles.jsx` animates the flames (a noise shader per candle) and drives the two warm point lights from the same flicker; it calls `invalidate()` every frame, so the book scene renders continuously while visible.
@@ -49,7 +50,7 @@ Photo stages animate framer-motion `motionValue`s imperatively. A layout effect 
 
 ### Dish data
 
-`src/dishes/*.jsx` each default-export a dish; new ones must be added to `DISHES` in `src/menu/menu.js`, next to others of the same category. `layers` is ordered bottom to top, and its **indices** are the shared key between `FoodExperience` and the stages, so reordering layers means updating everything below:
+`src/dishes/*.jsx` each default-export a dish; new ones must be added to `dishes` in `src/menu/menu.js`. A dish joins the category in `src/menu/items.js` whose `name` equals its `cat`; that file also sets the category order (and so the book's page order) and holds the items without an animation. `layers` is ordered bottom to top, and its **indices** are the shared key between `FoodExperience` and the stages, so reordering layers means updating everything below:
 
 - **PhotoStage dishes**: a `PHOTO` map keyed by layer id is merged into `dish.photo.layers`. `w` is width relative to the base layer, `ar` is image height/width, `ya` is the assembled bottom offset in base widths. Pizza computes `ya` through its `ph()` helper.
 - **Scene dishes**: the `COLUMN` array in the stage file defines the `explode` view, rendered by the shared `photo/Column.jsx`. Its `labels: [[layerIndex, at]]` refer to dish layers, and one photo can carry several labels.
@@ -58,6 +59,6 @@ Photo stages animate framer-motion `motionValue`s imperatively. A layout effect 
 
 If an image is replaced with one of different proportions, update its hard-coded `ar`/`sar`.
 
-Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (the reveal band is `revealBand` in `Column.jsx`). Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
+Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (`buildBand` and `revealBand` in `Column.jsx`; the cake and parfait have their own build bands). Dishes are built centred on the screen and rise to the reveal band as the details appear, all with the `LIFT` transition: `PhotoStage` moves its layers, the scene stages use `useGlide`. Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
 
 Design tokens are the CSS variables at the top of `src/style.css`.

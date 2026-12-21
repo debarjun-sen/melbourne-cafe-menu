@@ -2,7 +2,7 @@ import { JAR, BANDS, glassP } from '../photo/parfaitData'
 
 // Berry Cloud Parfait: photo-built in a glass jar by src/photo/ParfaitStage.jsx (no 3D model).
 export default {
-  id: 'parfait', cat: 'Breakfast', name: 'Berry Cloud Parfait', price: 10.5, base: 3.5,
+  id: 'parfait', cat: 'All-Day Breakfast', name: 'Berry Cloud Parfait', price: 10.5, base: 3.5,
   tagline: 'Granola, Greek yogurt and berry compote, layered by hand under a whipped cloud.',
   // finished photo for the menu page: images stacked in one box (ar = height/width, box = left, top, width, height)
   finished: { ar: JAR, stack: [...BANDS, { src: glassP, box: [0, 0, 1, 1] }] },

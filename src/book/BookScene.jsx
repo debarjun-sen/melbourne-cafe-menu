@@ -56,7 +56,7 @@ function Board({ mats, corner, children, ...props }) {
   )
 }
 
-function Book({ art, open, spread, startOpen, reduced, interactive, narrow, onTurn, onDish, onOpenTap, onOpened, onClosed }) {
+function Book({ art, open, spread, startOpen, reduced, interactive, narrow, onTurn, onDish, onCategory, onOpenTap, onOpened, onClosed }) {
   const { gl, invalidate } = useThree()
   const n = (art.pages.length + 1) / 2
   const D = depthOf(n)
@@ -100,14 +100,14 @@ function Book({ art, open, spread, startOpen, reduced, interactive, narrow, onTu
     if (!open && !closed.current && m.cover.p === 0 && m.leaves.every((l) => l.p === 0)) { closed.current = true; onClosed() }
   })
 
-  // tapping: a printed dish opens it, anywhere else on a page turns it
+  // tapping: a printed dish or category opens it, anywhere else on a page turns it
   const hit = (e, i) => {
     const l = motion.current.leaves[i], right = e.face?.materialIndex === 4
     if (!interactive || !e.uv || e.face.materialIndex < 4 || l.p !== (right ? 0 : 1)) return null
     const x = e.uv.x * TW, y = (1 - e.uv.y) * TH
     const page = art.pages[i * 2 + (right ? 0 : 1)]
     const r = page?.regions.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
-    if (r) return { dish: r.dish }
+    if (r) return r.dish || r.cat !== undefined ? r : null
     return { turn: narrow ? (x < TW * 0.4 ? -1 : 1) : right ? 1 : -1 }
   }
   const click = (e, i) => {
@@ -115,7 +115,7 @@ function Book({ art, open, spread, startOpen, reduced, interactive, narrow, onTu
     if (e.delta > 10) return
     if (!open) return onOpenTap()
     const h = hit(e, i)
-    if (h?.dish) onDish(h.dish); else if (h) onTurn(h.turn)
+    if (h?.dish) onDish(h.dish); else if (h?.turn) onTurn(h.turn); else if (h) onCategory(h.cat)
   }
   const cursor = (c) => { gl.domElement.style.cursor = c }
   const tapCover = (e) => { e.stopPropagation(); if (!open && e.delta <= 10) onOpenTap() }
@@ -198,9 +198,25 @@ function Rig({ leaves, open, side, narrow, diving, reduced, pad }) {
   return null
 }
 
+// Redraws the first page when a category opens or closes, with its rows fading in.
+function useCategoryPage(art, cat, reduced) {
+  const invalidate = useThree((s) => s.invalidate)
+  const drawn = useRef(null)
+  useEffect(() => {
+    if (!art || drawn.current === cat) return
+    drawn.current = cat
+    let raf = 0, start
+    const paint = (t) => { art.pages[0].draw(cat, t); art.maps[0].needsUpdate = true; invalidate() }
+    const tick = (now) => { start ??= now; const t = Math.min(1, (now - start) / 450); paint(t); if (t < 1) raf = requestAnimationFrame(tick) }
+    if (reduced) paint(1); else { paint(0); raf = requestAnimationFrame(tick) }
+    return () => cancelAnimationFrame(raf)
+  }, [art, cat])
+}
+
 function World(props) {
   const { gl } = useThree()
   const art = useArtwork(props.spread)
+  useCategoryPage(art, props.cat, props.reduced)
   const ready = useRef(false)
   useEffect(() => {
     const lost = (e) => { e.preventDefault(); props.onLost() }

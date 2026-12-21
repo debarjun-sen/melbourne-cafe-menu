@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import Column, { revealBand, useSize } from './Column'
+import Column, { revealBand, useGlide, useSize } from './Column'
 import wholeP from '../assets/cake/whole.webp'
 import sliceP from '../assets/cake/slice.webp'
 import splashP from '../assets/cake/splash.webp'
@@ -34,7 +34,7 @@ const COLUMN = [
 ]
 
 function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? revealBand(vh) : [0.27, 0.71]
+  const [t, b] = view === 'reveal' ? revealBand(vh) : [0.28, 0.72]
   const W = Math.min(((b - t) * vh) / WAR, vw * 0.72, 440)
   return { W, cx: vw / 2, cy: (t * vh + b * vh) / 2 }
 }
@@ -43,6 +43,7 @@ export default function CakeStage({ dish, view, selected, hovered, onHover, onSe
   const size = useSize()
   const scene = view !== 'explode'
   const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size), [view, size])
+  const glide = useGlide({ cx: L.cx, cy: L.cy, w: L.W }, view, reduced)
   const intro = useRef(view === 'hero')
   const handles = useRef([])
   const cb = useRef({}); cb.current = { onStep, onDone }
@@ -123,7 +124,7 @@ export default function CakeStage({ dish, view, selected, hovered, onHover, onSe
   const place = (w, ar) => ({ left: L.cx - (w * L.W) / 2, top: L.cy - (w * ar * L.W) / 2, width: w * L.W })
   return (
     <div className="pstage" role="img" aria-label={`Photo of ${dish.name}`}>
-      <motion.div className="mscene" animate={{ opacity: scene ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.35 }}>
+      <motion.div className="mscene" style={glide} animate={{ opacity: scene ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.35 }}>
         <div className="pshadow2" style={{ left: L.cx - L.W * 0.55, top: L.cy + L.W * WAR * 0.42, width: L.W * 1.1, height: L.W * 0.14 }} />
         {Object.entries(FLOAT).filter(([, f]) => f.z < 10).map(([k, f]) => (
           <motion.img key={k} src={f.src} alt="" className="mtool" draggable={false} style={{ ...place(f.w, f.ar), x: M.float[k].x, y: M.float[k].y, rotate: M.float[k].r, scale: M.float[k].s, opacity: M.float[k].o }} />

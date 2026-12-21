@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import { revealBand, useSize } from './Column'
+import { LIFT, buildBand, revealBand, useSize } from './Column'
 
 // Photo-based dish built from real cut-out ingredient photos.
 //  hero (first load): the ingredients fall in from above the screen and stack up under gravity, then cross-fade to the finished photo.
 //  explode: the stack lifts apart into a labelled column.
 //  assemble: the whole column falls together; the lowest layer lands first and the rest follow in a wave, each with a small bounce and squash.
-//  reveal: the finished photo fades in with a light sweep.
+//  reveal: the finished stack rises from the centre to make room for the details.
 const REF = 300 // px width the images are laid out at before scaling
 const GLIDE = [0.4, 0, 0.2, 1]
 const PHYS = {
@@ -26,7 +26,7 @@ function layout(dish, view, { w: vw, h: vh }) {
   const He = exp[exp.length - 1] + L[L.length - 1].w * L[L.length - 1].ar
   const ex = view === 'explode' || view === 'assemble'
   const narrow = vw < 700
-  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh) : [0.19, 0.83]
+  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh) : view === 'build' ? buildBand(vh) : [0.19, 0.83]
   const avail = (b - t) * vh
   const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 420)
   const cx = ex ? vw * (narrow ? 0.33 : 0.42) : vw / 2
@@ -57,6 +57,11 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
     L.forEach((l, i) => {
       const m = M[i], sel = selected === i && view === 'explode'
       const y = view === 'explode' ? g.exp[i] : g.asm[i]
+      if (view === 'reveal') { // one shared curve, so the stack rises as a whole
+        go(m.x, g.cx, LIFT); go(m.s, g.Wd / REF, LIFT); go(m.y, g.base - y * g.Wd, LIFT)
+        go(m.sy, 1, LIFT); go(m.sx, 1, LIFT); go(m.r, 0, LIFT)
+        return
+      }
       go(m.x, g.cx + (sel ? 6 : 0), { type: 'spring', stiffness: 80, damping: 18 })
       go(m.s, (g.Wd / REF) * (sel ? 1.08 : 1), { type: 'spring', stiffness: 80, damping: 18 })
       go(m.y, g.base - y * g.Wd, view === 'explode'
@@ -85,7 +90,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
       if (kind === 'intro') M[i].x.set(g.cx)
       else anims.current.push(animate(M[i].x, cxA, reduced ? { duration: 0 } : { duration: 2.2, ease: GLIDE, delay: 0.3 + i * 0.12 }))
     })
-    setShadow({ x: cxA, y: baseA })
+    setShadow({ x: cxA, y: baseA, w: Wd })
     let t = 0, last = performance.now(), quiet = 0
     const tick = (now) => {
       const dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt
@@ -135,7 +140,7 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
     if (view === 'assemble') {
       // same build as the first load: clear the column off the top of the screen, then drop everything in again
       setBuilt(false); setBuilding(!reduced)
-      const lay = layout(dish, 'reveal', size)
+      const lay = layout(dish, 'build', size)
       if (reduced) {
         const tm = setTimeout(() => cb.current.onDone(), 200) // no falling: go straight to the finished dish
         anims.current.push({ stop: () => clearTimeout(tm) })
@@ -167,8 +172,8 @@ export default function PhotoStage({ dish, view, selected, hovered, onHover, onS
       <motion.div
         className="pshadow"
         initial={{ x: g.cx, y: g.base, scaleX: 0.2, opacity: 0 }}
-        animate={{ x: shadow ? shadow.x : g.cx, y: shadow ? shadow.y : g.base, scaleX: (g.Wd * 1.3) / 100, opacity: g.ex && !building ? 0.35 : 0.85 }}
-        transition={t({ duration: 0.8, ease: GLIDE, delay: building && view === 'hero' ? 0.6 : 0 })}
+        animate={{ x: shadow ? shadow.x : g.cx, y: shadow ? shadow.y : g.base, scaleX: ((shadow ? shadow.w : g.Wd) * 1.3) / 100, opacity: g.ex && !building ? 0.35 : 0.85 }}
+        transition={t({ ...LIFT, delay: building && view === 'hero' ? 0.6 : 0 })}
       />
       {L.map((l, i) => {
         const sel = selected === i && view === 'explode'

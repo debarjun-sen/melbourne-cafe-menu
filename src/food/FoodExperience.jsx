@@ -9,6 +9,8 @@ import CakeStage from '../photo/CakeStage'
 const Stage3D = lazy(() => import('../three/Stage')) // for dishes that have no photos
 const SCENES = { parfait: ParfaitStage, cake: CakeStage }
 const VIEWS = ['explode', 'assemble', 'reveal']
+// the details rise from below while the stage lifts the finished dish
+const rise = { i: { opacity: 0, y: 44 }, a: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } } }
 
 // price that counts up to its new value (ease-out, 650 ms)
 function Count({ value }) {
@@ -127,12 +129,12 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
           )}
 
           {view === 'reveal' && (
-            <motion.div key="rv" className="reveal" initial="i" animate="a" exit={{ opacity: 0, transition: { duration: 0.18 } }} variants={{ a: { transition: { staggerChildren: 0.12, delayChildren: 0.25 } } }}>
-              <motion.h1 variants={{ i: { opacity: 0, y: 20, letterSpacing: '0.16em' }, a: { opacity: 1, y: 0, letterSpacing: '0.01em', transition: { duration: 0.9, ease: EASE } } }}>{dish.name}</motion.h1>
-              <motion.p className="price" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{price(dish.price)}</motion.p>
-              <motion.p className="tag" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{dish.tagline}</motion.p>
-              <motion.p className="made" variants={{ i: { opacity: 0 }, a: { opacity: 1 } }}>{ingredients.join(' · ')}</motion.p>
-              <motion.div className="row" variants={{ i: { opacity: 0, y: 12 }, a: { opacity: 1, y: 0 } }}>
+            <motion.div key="rv" className="reveal" initial="i" animate="a" exit={{ opacity: 0, transition: { duration: 0.18 } }} variants={{ a: { transition: { staggerChildren: 0.1, delayChildren: 0.15 } } }}>
+              <motion.h1 variants={{ i: { opacity: 0, y: 44, letterSpacing: '0.16em' }, a: { opacity: 1, y: 0, letterSpacing: '0.01em', transition: { duration: 0.9, ease: EASE } } }}>{dish.name}</motion.h1>
+              <motion.p className="price" variants={rise}>{price(dish.price)}</motion.p>
+              <motion.p className="tag" variants={rise}>{dish.tagline}</motion.p>
+              <motion.p className="made" variants={rise}>{ingredients.join(' · ')}</motion.p>
+              <motion.div className="row" variants={rise}>
                 <button className="ghost" onClick={replay}>Replay</button>
                 <button className="ghost" onClick={() => go('explode')}>Ingredients</button>
                 <button className="ghost" onClick={onNext}>Next dish</button>

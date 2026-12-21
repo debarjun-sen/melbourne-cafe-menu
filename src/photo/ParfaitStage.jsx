@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate, useMotionTemplate } from 'framer-motion'
-import Column, { revealBand, useSize } from './Column'
+import Column, { revealBand, useGlide, useSize } from './Column'
 import { JAR, BANDS, glassP } from './parfaitData'
 import granolaP from '../assets/parfait/granola.webp'
 import yogurtP from '../assets/parfait/yogurt.webp'
@@ -28,7 +28,7 @@ const COLUMN = [
 ]
 
 function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? revealBand(vh) : view === 'assemble' ? [0.24, 0.72] : [0.26, 0.7]
+  const [t, b] = view === 'reveal' ? revealBand(vh) : view === 'assemble' ? [0.26, 0.74] : [0.26, 0.7]
   const Hg = Math.min((b - t) * vh, vw * 0.52 * JAR)
   const Wg = Hg / JAR
   const cx = view === 'assemble' && vw < 700 ? vw * 0.36 : view === 'assemble' ? vw * 0.44 : vw / 2
@@ -41,6 +41,7 @@ export default function ParfaitStage({ dish, view, selected, hovered, onHover, o
   const size = useSize()
   const scene = view !== 'explode'
   const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size), [view, size])
+  const glide = useGlide({ cx: L.gx + L.Wg / 2, cy: L.gy + L.Hg / 2, w: L.Wg }, view, reduced)
   const intro = useRef(view === 'hero')
   const handles = useRef([])
   const cb = useRef({}); cb.current = { onStep, onDone }
@@ -151,7 +152,7 @@ export default function ParfaitStage({ dish, view, selected, hovered, onHover, o
   const lx = X(1) + 10
   return (
     <div className="pstage" role="img" aria-label={`Photo of ${dish.name}`}>
-      <motion.div className="mscene" animate={{ opacity: scene ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.35 }}>
+      <motion.div className="mscene" style={glide} animate={{ opacity: scene ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.35 }}>
         <motion.div key={word.k} className="bigword" style={{ opacity: M.wordO, top: Y(0.42) }} aria-hidden="true">{word.text}</motion.div>
         <motion.div className="pshadow2" style={{ left: X(0.02), top: Y(0.95), width: L.Wg * 0.96, height: L.Wg * 0.16, y: M.jarY, opacity: 0.9 }} />
         <motion.div className="pjar" style={{ left: L.gx, top: L.gy, width: L.Wg, height: L.Hg, y: M.jarY }}>
