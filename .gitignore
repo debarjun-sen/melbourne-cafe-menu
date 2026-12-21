@@ -1,3 +1,27 @@
 node_modules
 dist
 dist-single
+
+# Secrets and private settings: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*service-account*.json
+.npmrc
+.netrc
+
+# Local tools, logs and system files
+.claude/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+
+# Original photos the menu images were cut from
+cappuccino-source/
