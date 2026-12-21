@@ -123,7 +123,7 @@ const dish = {
     { id: 'crust', name: 'Sourdough crust', desc: 'Slow-fermented for 48 hours, leopard-spotted in the wood oven.', y: 0, h: 0.24, C: Crust },
     { id: 'sauce', name: 'San Marzano sauce', desc: 'Hand-crushed tomatoes with sea salt and a little olive oil.', y: 0.075, h: 0.04, C: Sauce },
     { id: 'mozz', name: 'Fior di latte', desc: 'Fresh cow’s-milk mozzarella that melts into creamy pools.', y: 0.1, h: 0.08, C: Mozzarella },
-    { id: 'pep', name: 'Spicy pepperoni', desc: 'Thin-sliced so the edges cup and crisp in the heat.', y: 0.15, h: 0.06, C: Pepperoni },
+    { id: 'pep', name: 'Spicy chicken pepperoni', desc: 'Chicken pepperoni, thin-sliced so the edges cup and crisp in the heat.', y: 0.15, h: 0.06, C: Pepperoni },
     { id: 'mush', name: 'Cremini mushrooms', desc: 'Sliced fine and roasted for a deep, earthy note.', y: 0.16, h: 0.04, C: Mushrooms },
     { id: 'olive', name: 'Kalamata olives', desc: 'Briny, buttery olives from the Peloponnese.', y: 0.17, h: 0.05, C: Olives },
     { id: 'basil', name: 'Fresh basil', desc: 'Added the moment it leaves the oven so it stays bright.', y: 0.17, h: 0.08, C: Basil },
