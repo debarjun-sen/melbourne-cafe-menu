@@ -167,12 +167,12 @@ const PHOTO = {
 
 const dish = {
   id: 'burger', cat: 'Burgers', name: 'Smash Royale', price: 349, hot: true,
-  tagline: 'Double-seared beef, aged cheddar and a toasted brioche crown.',
+  tagline: 'Double-seared mutton, aged cheddar and a toasted brioche crown.',
   R: 1.15, elev: 0.3, gap: 0.42, shift: 0.75,
   layers: [
     { id: 'bun-b', name: 'Brioche heel', desc: 'Butter-toasted on the flat-top so it stays crisp under the juices.', y: 0, h: 0.33, C: BottomBun },
     { id: 'lettuce', name: 'Butter lettuce', desc: 'Cold, crunchy leaves picked each morning for snap and freshness.', y: 0.27, h: 0.14, C: Lettuce },
-    { id: 'patty', name: 'Smashed beef patty', desc: 'Chuck and brisket blend, smashed hard for a deep caramelised crust.', y: 0.43, h: 0.3, C: Patty },
+    { id: 'patty', name: 'Smashed mutton patty', desc: 'Minced mutton, smashed hard for a deep caramelised crust.', y: 0.43, h: 0.3, C: Patty },
     { id: 'cheese', name: 'Aged cheddar', desc: 'Twelve-month cheddar melted straight onto the hot patty.', y: 0.71, h: 0.06, C: Cheese },
     { id: 'tomato', name: 'Vine tomato', desc: 'Thick-cut heirloom slices, lightly salted.', y: 0.77, h: 0.1, C: Tomato },
     { id: 'onion', name: 'Red onion', desc: 'Shaved thin and rinsed in ice water for a mild, sweet bite.', y: 0.86, h: 0.06, C: Onion },

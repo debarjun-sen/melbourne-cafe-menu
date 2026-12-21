@@ -104,7 +104,7 @@ const Garnish = () => {
 }
 
 export default {
-  id: 'cake', cat: 'Desserts', name: 'Midnight Berry Gâteau', price: 9,
+  id: 'cake', cat: 'Desserts', name: 'Midnight Berry Gâteau', price: 299,
   tagline: 'Dark chocolate sponge, vanilla bean cream and a mirror ganache.',
   finished: { ar: 0.93, stack: [{ src: wholeP, box: [0, 0, 1, 1] }] },
   R: 1.05, elev: 0.36, gap: 0.42, shift: 0.75,
