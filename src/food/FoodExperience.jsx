@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, animate } from 'framer-motion'
 import { BRAND, ingredientsOf, price } from '../menu/menu'
 import { Arrow, EASE, ErrorBoundary, fade } from '../ui'
@@ -54,6 +54,31 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
   const ingredients = ingredientsOf(dish)
   const word = dish.cat === 'Coffee' ? 'drink' : 'dish'
 
+  // the finished dish's text and buttons. An invisible copy is always laid out, so the stage knows how much room they take.
+  const details = (
+    <>
+      <motion.h1 variants={{ i: { opacity: 0, y: 44, letterSpacing: '0.16em' }, a: { opacity: 1, y: 0, letterSpacing: '0.01em', transition: { duration: 0.9, ease: EASE } } }}>{dish.name}</motion.h1>
+      <motion.p className="price" variants={rise}>{price(dish.price)}</motion.p>
+      <motion.p className="tag" variants={rise}>{dish.tagline}</motion.p>
+      <motion.p className="made" variants={rise}>{ingredients.join(' · ')}</motion.p>
+      <motion.div className="row" variants={rise}>
+        <button className="ghost" onClick={replay}>Replay</button>
+        <button className="ghost" onClick={() => go('explode')}>Ingredients</button>
+        <button className="ghost" onClick={onNext}>Next dish</button>
+        <button className="cta" onClick={onBack}>Back to the menu</button>
+      </motion.div>
+    </>
+  )
+  const sizer = useRef(null)
+  const [textTop, setTextTop] = useState(() => innerHeight * 0.6)
+  useLayoutEffect(() => {
+    const measure = () => setTextTop(Math.round(sizer.current.getBoundingClientRect().top))
+    measure()
+    const seen = new ResizeObserver(measure)
+    seen.observe(sizer.current); addEventListener('resize', measure)
+    return () => { seen.disconnect(); removeEventListener('resize', measure) }
+  }, [])
+
   return (
     <>
       <div className={'set on-' + view} aria-hidden="true"><i className="lamps" /><i className="pool" /><i className="table" /></div>
@@ -62,7 +87,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
           <Suspense fallback={<div className="loading">Warming the oven…</div>}>
             {/* a slow push-in while the dish is built */}
             <motion.div className="cam" animate={{ scale: view === 'assemble' ? 1.04 : 1 }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE }}>
-              <Scene dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={done} rot={rot} reduced={reduced} />
+              <Scene dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={done} rot={rot} reduced={reduced} textTop={textTop} />
             </motion.div>
           </Suspense>
         </ErrorBoundary>
@@ -88,6 +113,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
         )}
       </AnimatePresence>
 
+      <div className="bottom sizer" aria-hidden="true"><div className="reveal" ref={sizer}>{details}</div></div>
       <div className="bottom">
         <AnimatePresence mode="wait">
           {view === 'explode' && !L && (
@@ -130,16 +156,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
 
           {view === 'reveal' && (
             <motion.div key="rv" className="reveal" initial="i" animate="a" exit={{ opacity: 0, transition: { duration: 0.18 } }} variants={{ a: { transition: { staggerChildren: 0.1, delayChildren: 0.15 } } }}>
-              <motion.h1 variants={{ i: { opacity: 0, y: 44, letterSpacing: '0.16em' }, a: { opacity: 1, y: 0, letterSpacing: '0.01em', transition: { duration: 0.9, ease: EASE } } }}>{dish.name}</motion.h1>
-              <motion.p className="price" variants={rise}>{price(dish.price)}</motion.p>
-              <motion.p className="tag" variants={rise}>{dish.tagline}</motion.p>
-              <motion.p className="made" variants={rise}>{ingredients.join(' · ')}</motion.p>
-              <motion.div className="row" variants={rise}>
-                <button className="ghost" onClick={replay}>Replay</button>
-                <button className="ghost" onClick={() => go('explode')}>Ingredients</button>
-                <button className="ghost" onClick={onNext}>Next dish</button>
-                <button className="cta" onClick={onBack}>Back to the menu</button>
-              </motion.div>
+              {details}
             </motion.div>
           )}
         </AnimatePresence>

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import { LIFT, buildBand, revealBand, useSize } from './Column'
+import { LIFT, buildBand, revealBand, revealCentre, useSize } from './Column'
 
 // Photo-based dish built from real cut-out ingredient photos.
 //  hero (first load): the ingredients fall in from above the screen and stack up under gravity, then cross-fade to the finished photo.
@@ -16,7 +16,7 @@ const PHYS = {
   // build: the same fall, paced so each ingredient can be seen landing before the next
 }
 
-function layout(dish, view, { w: vw, h: vh }) {
+function layout(dish, view, { w: vw, h: vh }, textTop) {
   const L = dish.photo.layers
   const asm = L.map((l) => l.ya)
   const Ha = Math.max(...L.map((l) => l.ya + l.w * l.ar))
@@ -26,19 +26,20 @@ function layout(dish, view, { w: vw, h: vh }) {
   const He = exp[exp.length - 1] + L[L.length - 1].w * L[L.length - 1].ar
   const ex = view === 'explode' || view === 'assemble'
   const narrow = vw < 700
-  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh) : view === 'build' ? buildBand(vh) : [0.19, 0.83]
+  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh, textTop) : view === 'build' ? buildBand(vh) : [0.19, 0.83]
   const avail = (b - t) * vh
-  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 420)
+  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 520)
   const cx = ex ? vw * (narrow ? 0.33 : 0.42) : vw / 2
   const H = ex ? He : Ha
-  const base = (t * vh + b * vh) / 2 + (H * Wd) / 2
+  const base = (view === 'reveal' ? revealCentre([t, b], vh, H * Wd) : (t * vh + b * vh) / 2) + (H * Wd) / 2
   return { Wd, cx, base, asm, exp, ex }
 }
 
-export default function PhotoStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced }) {
+export default function PhotoStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced, textTop }) {
   const size = useSize()
+  const below = view === 'reveal' ? textTop : 0 // only the reveal depends on it, so a late change cannot restart a build
   const L = dish.photo.layers, n = L.length
-  const g = useMemo(() => layout(dish, view, size), [dish, view, size])
+  const g = useMemo(() => layout(dish, view, size, below), [dish, view, size, below])
   const [built, setBuilt] = useState(view !== 'hero' || reduced)
   const [building, setBuilding] = useState(false)
   const [shadow, setShadow] = useState(null)

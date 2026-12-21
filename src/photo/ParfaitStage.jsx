@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate, useMotionTemplate } from 'framer-motion'
-import Column, { revealBand, useGlide, useSize } from './Column'
+import Column, { revealBand, revealCentre, useGlide, useSize } from './Column'
 import { JAR, BANDS, glassP } from './parfaitData'
 import granolaP from '../assets/parfait/granola.webp'
 import yogurtP from '../assets/parfait/yogurt.webp'
@@ -27,20 +27,21 @@ const COLUMN = [
   { src: crunchP, w: 0.6, ar: 1.029, labels: [[7, 0.55]] },
 ]
 
-function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? revealBand(vh) : view === 'assemble' ? [0.26, 0.74] : [0.26, 0.7]
+function layout(view, { w: vw, h: vh }, textTop) {
+  const [t, b] = view === 'reveal' ? revealBand(vh, textTop) : view === 'assemble' ? [0.26, 0.74] : [0.26, 0.7]
   const Hg = Math.min((b - t) * vh, vw * 0.52 * JAR)
   const Wg = Hg / JAR
   const cx = view === 'assemble' && vw < 700 ? vw * 0.36 : view === 'assemble' ? vw * 0.44 : vw / 2
-  return { Hg, Wg, gx: cx - Wg / 2, gy: (t * vh + b * vh) / 2 - Hg / 2, vw }
+  return { Hg, Wg, gx: cx - Wg / 2, gy: (view === 'reveal' ? revealCentre([t, b], vh, Hg) : (t * vh + b * vh) / 2) - Hg / 2, vw }
 }
 
 const EASE = [0.22, 0.8, 0.24, 1]
 
-export default function ParfaitStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced }) {
+export default function ParfaitStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced, textTop }) {
   const size = useSize()
   const scene = view !== 'explode'
-  const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size), [view, size])
+  const below = view === 'reveal' ? textTop : 0 // only the reveal depends on it, so a late change cannot restart a build
+  const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size, below), [view, size, below])
   const glide = useGlide({ cx: L.gx + L.Wg / 2, cy: L.gy + L.Hg / 2, w: L.Wg }, view, reduced)
   const intro = useRef(view === 'hero')
   const handles = useRef([])

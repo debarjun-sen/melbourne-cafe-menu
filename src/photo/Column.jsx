@@ -3,8 +3,11 @@ import { animate, motion, useMotionValue } from 'framer-motion'
 
 const FEATHER = 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%)'
 
-// top and bottom of the finished dish in the reveal view, as fractions of the screen height
-export const revealBand = (vh) => (vh < 520 ? [0.04, 0.5] : [0.1, Math.min(0.56, 1 - 330 / vh)]) // the text and buttons below need about 330px
+// top and bottom of the space for the finished dish in the reveal view, as fractions of the screen height.
+// textTop: where the details below it start, in px (measured by FoodExperience)
+export const revealBand = (vh, textTop) => (vh < 520 ? [0.04, (textTop - 12) / vh] : [0.1, (textTop - 28) / vh])
+// centre of a dish of height h in that space: when it does not fill it, nearly all the spare room goes above, not between dish and text
+export const revealCentre = ([t, b], vh, h) => b * vh - ((b - t) * vh - h) * 0.08 - h / 2
 
 // the same while the dish is being built: centred on the screen (a little higher on short ones), clear of the title and the progress bar
 export const buildBand = (vh) => (vh < 520 ? [0.15, 0.67] : [0.21, 0.79])

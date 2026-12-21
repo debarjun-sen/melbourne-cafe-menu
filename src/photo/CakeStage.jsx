@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import Column, { revealBand, useGlide, useSize } from './Column'
+import Column, { revealBand, revealCentre, useGlide, useSize } from './Column'
 import wholeP from '../assets/cake/whole.webp'
 import sliceP from '../assets/cake/slice.webp'
 import splashP from '../assets/cake/splash.webp'
@@ -33,16 +33,17 @@ const COLUMN = [
   { src: mintP, w: 0.42, ar: 1.162, labels: [[7, 0.5]] },
 ]
 
-function layout(view, { w: vw, h: vh }) {
-  const [t, b] = view === 'reveal' ? revealBand(vh) : [0.28, 0.72]
-  const W = Math.min(((b - t) * vh) / WAR, vw * 0.72, 440)
-  return { W, cx: vw / 2, cy: (t * vh + b * vh) / 2 }
+function layout(view, { w: vw, h: vh }, textTop) {
+  const [t, b] = view === 'reveal' ? revealBand(vh, textTop) : [0.28, 0.72]
+  const W = Math.min(((b - t) * vh) / WAR, vw * 0.72, 520)
+  return { W, cx: vw / 2, cy: view === 'reveal' ? revealCentre([t, b], vh, W * WAR) : (t * vh + b * vh) / 2 }
 }
 
-export default function CakeStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced }) {
+export default function CakeStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced, textTop }) {
   const size = useSize()
   const scene = view !== 'explode'
-  const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size), [view, size])
+  const below = view === 'reveal' ? textTop : 0 // only the reveal depends on it, so a late change cannot restart a build
+  const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size, below), [view, size, below])
   const glide = useGlide({ cx: L.cx, cy: L.cy, w: L.W }, view, reduced)
   const intro = useRef(view === 'hero')
   const handles = useRef([])
