@@ -1,8 +1,8 @@
 import finishedP from '../assets/cappuccino/finished.webp'
 
-// Hot Cappuccino: photo-built by src/photo/CappuccinoStage.jsx (no 3D model). Price and descriptions are placeholders.
+// Hot Cappuccino: photo-built by src/photo/CappuccinoStage.jsx (no 3D model). Descriptions are placeholders.
 export default {
-  id: 'cappuccino', cat: 'Hot Coffee', drink: true, name: 'Hot Cappuccino', price: 5,
+  id: 'cappuccino', cat: 'Hot Coffee', drink: true, name: 'Hot Cappuccino', price: 209,
   tagline: 'Double espresso under silky steamed milk, finished with hand-poured latte art.',
   finished: { ar: 890 / 1180, stack: [{ src: finishedP, box: [0, 0, 1, 1] }] },
   layers: [
