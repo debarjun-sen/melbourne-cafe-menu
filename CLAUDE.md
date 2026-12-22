@@ -33,8 +33,8 @@ Every push to `main` deploys to GitHub Pages (`.github/workflows/pages.yml`, Nod
 
 `FoodExperience.jsx` moves through `view`: `explode` (labelled ingredients) → `assemble` → `reveal`. It picks the renderer in this order:
 
-1. `SCENES[dish.id]`: a bespoke scene (`ParfaitStage`, `CakeStage`, `CappuccinoStage`)
-2. `dish.photo`: the generic `PhotoStage`, a stack of cut-out photos with a gravity simulation (burger, pizza)
+1. `SCENES[dish.id]`: a bespoke scene (`ParfaitStage`, `CakeStage`, `CappuccinoStage`, `PizzaStage`)
+2. `dish.photo`: the generic `PhotoStage`, a stack of cut-out photos with a gravity simulation (burger)
 3. otherwise `three/Stage.jsx`: procedural 3D, lazy-loaded
 
 All current dishes use 1 or 2, so the 3D stage is never rendered. The `C` components and `R`/`elev`/`gap`/`shift`/`y`/`h` fields in burger, pizza and cake only feed that fallback; changing them has no visible effect. The stages still support a `hero` view with an intro build, which nothing uses now.
@@ -52,12 +52,14 @@ Photo stages animate framer-motion `motionValue`s imperatively. A layout effect 
 
 `src/dishes/*.jsx` each default-export a dish; new ones must be added to `dishes` in `src/menu/menu.js`. A dish joins the category in `src/menu/items.js` whose `name` equals its `cat`; that file also sets the category order (and so the book's page order) and holds the items without an animation. `layers` is ordered bottom to top, and its **indices** are the shared key between `FoodExperience` and the stages, so reordering layers means updating everything below:
 
-- **PhotoStage dishes**: a `PHOTO` map keyed by layer id is merged into `dish.photo.layers`. `w` is width relative to the base layer, `ar` is image height/width, `ya` is the assembled bottom offset in base widths. Pizza computes `ya` through its `ph()` helper.
+- **PhotoStage dishes**: a `PHOTO` map keyed by layer id is merged into `dish.photo.layers`. `w` is width relative to the base layer, `ar` is image height/width, `ya` is the assembled bottom offset in base widths. Pizza keeps such a map (`ya` through its `ph()` helper) only for its photo on the menu page.
 - **Scene dishes**: the `COLUMN` array in the stage file defines the `explode` view, rendered by the shared `photo/Column.jsx`. Its `labels: [[layerIndex, at]]` refer to dish layers, and one photo can carry several labels.
 - **Finished photo** on the menu page: composed from `dish.photo`, or from `dish.finished` for scene dishes. A dish with neither gets an emblem instead.
 - **Parfait**: `BANDS[i]` (in `photo/parfaitData.js`) corresponds to `layers[i + 1]` because layer 0 is the jar. Its layers also need `short` and `word` (jar label and background word). `base` plus the sum of each layer's `add` must equal `price`, since the price counts up during assembly.
 
 - **Cappuccino**: `frame(t)` in `CappuccinoStage.jsx` gives the whole scene for a moment of the build, from one clock (not framer-motion). `coffeeShader.js` paints the coffee, streams and steam in WebGL over the photo of the empty cup; without WebGL the finished photo fades in instead. `cup.webp`, `finished.webp` and `surfaces.webp` are cut from photos aligned to the pixel, and positions in both files are pixels of that 1264 px photo, so replace them only as a set. The loop keeps running in `reveal` for the steam.
+
+- **Pizza**: `pizzaScene.js` holds every topping as its own piece (`CUT` boxes in `pieces.webp`, `PLACE` positions on the pizza, `SIZE` scale) and gives each a pose for the hanging, falling and resting states; `PizzaStage.jsx` paints them on one 2D canvas and blends poses when the view changes. `PIECES` layers are the dish's layer indices, and `CLOUD` needs one height per layer. Replacing `pieces.webp` means updating `CUT`.
 
 If an image is replaced with one of different proportions, update its hard-coded `ar`/`sar`.
 

@@ -6,9 +6,10 @@ import PhotoStage from '../photo/PhotoStage'
 import ParfaitStage from '../photo/ParfaitStage'
 import CakeStage from '../photo/CakeStage'
 import CappuccinoStage from '../photo/CappuccinoStage'
+import PizzaStage from '../photo/PizzaStage'
 
 const Stage3D = lazy(() => import('../three/Stage')) // for dishes that have no photos
-const SCENES = { parfait: ParfaitStage, cake: CakeStage, cappuccino: CappuccinoStage }
+const SCENES = { parfait: ParfaitStage, cake: CakeStage, cappuccino: CappuccinoStage, pizza: PizzaStage }
 const VIEWS = ['explode', 'assemble', 'reveal']
 // the details rise from below while the stage lifts the finished dish
 const rise = { i: { opacity: 0, y: 44 }, a: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } } }
@@ -25,6 +26,10 @@ function Count({ value }) {
 }
 
 // One dish on its own stage: ingredients (explode), assembly (assemble) and the finished dish (reveal).
+// fades one panel out before the next comes in. With reduced motion they switch at once: the build is so short then that
+// the change could arrive in the middle of a fade, and AnimatePresence would sometimes keep the old panel for good.
+const Swap = ({ still, children }) => (still ? children : <AnimatePresence mode="wait">{children}</AnimatePresence>)
+
 export default function FoodExperience({ dish, start, reduced, onBack, onNext, onHome }) {
   const [view, setView] = useState(start)
   const [sel, setSel] = useState(null)
@@ -105,18 +110,18 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
         </ol>
       </header>
 
-      <AnimatePresence mode="wait">
+      <Swap still={reduced}>
         {view !== 'reveal' && (
           <motion.section key="x" className="title small" {...fade}>
             <h1>{dish.name}</h1>
             <p className="tag">{ingredients.length} ingredients · {dish.base != null && view === 'assemble' ? <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} /> : price(dish.price)}</p>
           </motion.section>
         )}
-      </AnimatePresence>
+      </Swap>
 
       <div className="bottom sizer" aria-hidden="true"><div className="reveal" ref={sizer}>{details}</div></div>
       <div className="bottom">
-        <AnimatePresence mode="wait">
+        <Swap still={reduced}>
           {view === 'explode' && !L && (
             <motion.div key="ex" {...fade} className="panel">
               <p className="hint">Tap any ingredient to see what goes into it.</p>
@@ -160,7 +165,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
               {details}
             </motion.div>
           )}
-        </AnimatePresence>
+        </Swap>
       </div>
 
       <ul className="sr">{dish.layers.map((l) => <li key={l.id}>{l.name}: {l.desc}</li>)}</ul>
