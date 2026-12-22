@@ -65,4 +65,6 @@ If an image is replaced with one of different proportions, update its hard-coded
 
 Vertical positions in the stages are hard-coded fractions of viewport height per view, chosen to clear the title and bottom panel in `FoodExperience` (`buildBand` and `revealBand` in `Column.jsx`; the cake, parfait and cappuccino have their own build bands). Dishes are built centred on the screen and rise to the reveal band as the details appear, all with the `LIFT` transition: `PhotoStage` moves its layers, the scene stages use `useGlide`. The reveal band ends just above the details: `FoodExperience` measures an invisible copy of them (`.sizer`) and passes `textTop` to the stage. Check phone-sized and wide viewports after changing either side; stages switch layout at 700px.
 
+The `explode` column uses `partsBand`/`partsX`, and `maxDish` caps the finished dish (larger on tablets). Screens under 520px high (phones on their side) put the title, the hint and the ingredient card (`.sheet`) beside the column; on upright phones the column slides up (`slide` in `FoodExperience`) when the card would cover the chosen ingredient.
+
 Design tokens are the CSS variables at the top of `src/style.css`.

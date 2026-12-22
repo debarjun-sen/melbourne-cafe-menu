@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
-import Column, { revealBand, revealCentre, useGlide, useSize } from './Column'
+import Column, { maxDish, revealBand, revealCentre, useGlide, useSize } from './Column'
 import { AREA, coffeePainter } from './coffeeShader'
 import cupP from '../assets/cappuccino/cup.webp'
 import finishedP from '../assets/cappuccino/finished.webp'
@@ -68,11 +68,11 @@ function frame(t) {
 function layout(view, { w: vw, h: vh }, textTop) {
   const ar = DISH.h / DISH.w
   if (view === 'reveal') {
-    const band = revealBand(vh, textTop), W = Math.min(((band[1] - band[0]) * vh) / ar, vw * 0.8, 520)
+    const band = revealBand(vh, textTop), W = Math.min(((band[1] - band[0]) * vh) / ar, vw * 0.8, maxDish(vw, vh))
     return { W, cx: vw / 2, cy: revealCentre(band, vh, W * ar) }
   }
   // while building, the jug needs room above the cup
-  const W = Math.min((vh * (vh < 520 ? 0.36 : 0.38)) / ar, vw * 0.78, 520)
+  const W = Math.min((vh * (vh < 520 ? 0.36 : 0.38)) / ar, vw * 0.78, maxDish(vw, vh))
   return { W, cx: vw / 2, cy: vh * 0.5 }
 }
 

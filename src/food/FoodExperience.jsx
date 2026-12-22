@@ -3,6 +3,7 @@ import { AnimatePresence, motion, animate } from 'framer-motion'
 import { BRAND, ingredientsOf, price } from '../menu/menu'
 import { Arrow, EASE, ErrorBoundary, fade } from '../ui'
 import PhotoStage from '../photo/PhotoStage'
+import { useSize } from '../photo/Column'
 import ParfaitStage from '../photo/ParfaitStage'
 import CakeStage from '../photo/CakeStage'
 import CappuccinoStage from '../photo/CappuccinoStage'
@@ -75,6 +76,23 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
       </motion.div>
     </>
   )
+  // the card of a chosen ingredient covers the bottom of the screen: slide the column up when it would hide that ingredient
+  const [sheetH, setSheetH] = useState(0)
+  const [slide, setSlide] = useState(0)
+  const size = useSize()
+  useEffect(() => {
+    const y = (el) => new DOMMatrix(getComputedStyle(el).transform).m42
+    const measure = () => {
+      const label = document.querySelector('.food .lbl.sel')?.parentElement, photo = document.querySelector('.food .pcolimg.sel')
+      // on short, wide screens the card is beside the column instead
+      if (view !== 'explode' || sel == null || !sheetH || !label || size.h < 520) return setSlide(0)
+      setSlide(Math.min(0, size.h - sheetH - 34 - Math.max(y(label) + 46, photo ? y(photo) + photo.offsetHeight : 0)))
+    }
+    measure()
+    const t = setTimeout(measure, 900) // again once a column that was still moving has settled
+    return () => clearTimeout(t)
+  }, [view, sel, sheetH, size])
+
   const sizer = useRef(null)
   const [textTop, setTextTop] = useState(() => innerHeight * 0.6)
   useLayoutEffect(() => {
@@ -88,11 +106,11 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
   return (
     <>
       <div className={'set on-' + view} aria-hidden="true"><i className="lamps" /><i className="pool" /><i className="table" /></div>
-      <div className="stagewrap" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
+      <div className={'stagewrap' + (slide ? ' slid' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
         <ErrorBoundary fallback={<div className="loading">This dish could not be shown. Please go back to the menu.</div>}>
           <Suspense fallback={<div className="loading">Warming the oven…</div>}>
             {/* a slow push-in while the dish is built */}
-            <motion.div className="cam" animate={{ scale: view === 'assemble' ? 1.04 : 1 }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE }}>
+            <motion.div className="cam" animate={{ scale: view === 'assemble' ? 1.04 : 1, y: slide }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE, y: { duration: reduced ? 0 : 0.45, ease: EASE } }}>
               <Scene dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={done} rot={rot} reduced={reduced} textTop={textTop} />
             </motion.div>
           </Suspense>
@@ -106,12 +124,12 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
           <button className="ghost" onClick={onBack}><Arrow dir={-1} /> Menu</button>
         </div>
         <ol className="steps" aria-label="Progress">
-          {['Ingredients', 'Assemble', 'Reveal'].map((s, i) => <li key={s} className={VIEWS.indexOf(view) >= i ? 'on' : ''}>{s}</li>)}
+          {['Ingredients', 'Assemble', 'Reveal'].map((s, i) => <li key={s} className={VIEWS.indexOf(view) >= i ? 'on' : ''} aria-current={VIEWS.indexOf(view) === i ? 'step' : undefined}>{s}</li>)}
         </ol>
       </header>
 
       <Swap still={reduced}>
-        {view !== 'reveal' && (
+        {view !== 'reveal' && !slide && (
           <motion.section key="x" className="title small" {...fade}>
             <h1>{dish.name}</h1>
             <p className="tag">{ingredients.length} ingredients · {dish.base != null && view === 'assemble' ? <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} /> : price(dish.price)}</p>
@@ -130,7 +148,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
           )}
 
           {view === 'explode' && L && (
-            <motion.div key={'sel' + sel} {...fade} className="sheet" role="dialog" aria-label={L.name}>
+            <motion.div key={'sel' + sel} {...fade} ref={(el) => { if (el) setSheetH(el.offsetHeight) }} className="sheet" role="dialog" aria-label={L.name}>
               <div className="sheethead">
                 <span className="count">{sel + 1} / {n}</span>
                 <button className="x" aria-label="Close" onClick={() => setSel(null)}>×</button>

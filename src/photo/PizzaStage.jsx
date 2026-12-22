@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { buildBand, revealBand, revealCentre, useSize } from './Column'
+import { buildBand, maxDish, partsBand, partsX, revealBand, revealCentre, useSize } from './Column'
 import { AR, END, LANDS, LAST, PIECES, buildPose, ease, explodePose, loadSprites, mixPose, paint, project, restPose } from './pizzaScene'
 
 // Wood-fired pizza: every slice, dollop and leaf hangs in the air above the crust, then the whole cloud sinks and the pieces
@@ -10,18 +10,18 @@ const LOW = 0.5 // camera angle while the pieces hang; it rises to the photos' o
 function cameras({ w: vw, h: vh }, textTop, n) {
   const narrow = vw < 700
   // ingredients: a slim tower beside its labels
-  const top = 0.21 * vh, bot = 0.83 * vh, up = Math.sqrt(1 - LOW * LOW)
+  const [top, bot] = partsBand(vh).map((f) => f * vh), up = Math.sqrt(1 - LOW * LOW)
   const Wx = Math.min(vw * (narrow ? 0.44 : 0.3), 260, (bot - top) / 2.6)
   const gap = Math.min(0.62, (bot - top - Wx * 0.62) / ((n - 1) * Wx * up))
   const tall = ((n - 1) * gap * up + 0.62) * Wx
-  const explode = { cx: vw * (narrow ? 0.33 : 0.42), cy: (top + bot) / 2 + tall / 2 - Wx * 0.3, W: Wx, tilt: LOW }
+  const explode = { cx: partsX(vw, vh, Wx), cy: (top + bot) / 2 + tall / 2 - Wx * 0.3, W: Wx, tilt: LOW }
   // build: the tower starts centred between title and progress bar, and so does the finished pizza
   const [a, b] = vh < 520 ? [0.03, 0.67] : [narrow ? 0.17 : 0.06, 0.8]
   const W0 = Math.min(((b - a) * vh) / 1.98, vw * 0.74, 420), [ba, bb] = buildBand(vh)
-  const W1 = Math.min(((bb - ba) * vh) / AR, vw * 0.88, 480)
+  const W1 = Math.min(((bb - ba) * vh) / AR, vw * 0.88, maxDish(vw, vh) * 0.92)
   const from = { cx: vw / 2, cy: b * vh - W0 * 0.3, W: W0, tilt: LOW }, to = { cx: vw / 2, cy: ((ba + bb) / 2) * vh, W: W1, tilt: AR }
   // finished: just above the details
-  const band = revealBand(vh, textTop), W = Math.min(((band[1] - band[0]) * vh) / AR, vw * 0.86, 520)
+  const band = revealBand(vh, textTop), W = Math.min(((band[1] - band[0]) * vh) / AR, vw * 0.86, maxDish(vw, vh))
   return { gap, explode, from, to, reveal: { cx: vw / 2, cy: revealCentre(band, vh, W * AR), W, tilt: AR } }
 }
 const mixCam = (a, b, t) => ({ cx: a.cx + (b.cx - a.cx) * t, cy: a.cy + (b.cy - a.cy) * t, W: a.W + (b.W - a.W) * t, tilt: a.tilt + (b.tilt - a.tilt) * t })

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, motionValue, animate } from 'framer-motion'
-import { LIFT, buildBand, revealBand, revealCentre, useSize } from './Column'
+import { LIFT, buildBand, maxDish, partsBand, partsX, revealBand, revealCentre, useSize } from './Column'
 
 // Photo-based dish built from real cut-out ingredient photos.
 //  hero (first load): the ingredients fall in from above the screen and stack up under gravity, then cross-fade to the finished photo.
@@ -26,10 +26,10 @@ function layout(dish, view, { w: vw, h: vh }, textTop) {
   const He = exp[exp.length - 1] + L[L.length - 1].w * L[L.length - 1].ar
   const ex = view === 'explode' || view === 'assemble'
   const narrow = vw < 700
-  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh, textTop) : view === 'build' ? buildBand(vh) : [0.19, 0.83]
+  const [t, b] = view === 'hero' ? [0.26, 0.71] : view === 'reveal' ? revealBand(vh, textTop) : view === 'build' ? buildBand(vh) : partsBand(vh)
   const avail = (b - t) * vh
-  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), 520)
-  const cx = ex ? vw * (narrow ? 0.33 : 0.42) : vw / 2
+  const Wd = ex ? Math.min(avail / He, vw * (narrow ? 0.44 : 0.3), 260) : Math.min(avail / Ha, vw * (dish.photo.maxW ?? 0.66), maxDish(vw, vh))
+  const cx = ex ? partsX(vw, vh, Wd) : vw / 2
   const H = ex ? He : Ha
   const base = (view === 'reveal' ? revealCentre([t, b], vh, H * Wd) : (t * vh + b * vh) / 2) + (H * Wd) / 2
   return { Wd, cx, base, asm, exp, ex }

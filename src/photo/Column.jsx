@@ -10,7 +10,15 @@ export const revealBand = (vh, textTop) => (vh < 520 ? [0.04, (textTop - 12) / v
 export const revealCentre = ([t, b], vh, h) => b * vh - ((b - t) * vh - h) * 0.08 - h / 2
 
 // the same while the dish is being built: centred on the screen (a little higher on short ones), clear of the title and the progress bar
-export const buildBand = (vh) => (vh < 520 ? [0.15, 0.67] : [0.21, 0.79])
+export const buildBand = (vh) => (vh < 520 ? [0.15, 0.67] : [Math.max(0.21, 130 / vh), Math.min(0.79, 1 - 130 / vh)])
+
+// the ingredients view: between the title (beside it on short, wide screens) and the hint above the button
+export const partsBand = (vh) => (vh < 520 ? [54 / vh, 1 - 66 / vh] : [Math.max(0.19, 130 / vh), Math.min(0.83, 1 - 116 / vh)])
+// centre of the column there: further left on small phones, to leave the labels enough room
+export const partsX = (vw, vh, w) => (vw < 700 && vh >= 520 ? Math.min(vw * 0.33, w / 2 + 16) : vw * 0.42)
+
+// widest a dish may get: more on large tablets, so it does not look lost
+export const maxDish = (vw, vh) => Math.max(520, Math.min(vw, vh) * 0.66)
 
 // the finished dish rises from the build position to its place above the details
 export const LIFT = { duration: 1, ease: [0.4, 0, 0.2, 1] }
@@ -45,18 +53,19 @@ export default function Column({ dish, items, show, selected, hovered, onHover, 
   const gap = 0.1
   const H = items.reduce((a, it) => a + it.w * it.ar, 0) + gap * (items.length - 1)
   const maxW = Math.max(...items.map((it) => it.w))
-  const top = 0.19 * vh, bot = 0.83 * vh
+  const [top, bot] = partsBand(vh).map((f) => f * vh)
   const U = Math.min((bot - top) / H, (vw * (narrow ? 0.44 : 0.3)) / maxW, 260)
-  const cx = vw * (narrow ? 0.33 : 0.42)
+  const cx = partsX(vw, vh, maxW * U)
   let y = (top + bot) / 2 + (H * U) / 2
   const placed = items.map((it) => { const h = it.w * it.ar * U; y -= h; const r = { ...it, x: cx - (it.w * U) / 2, y, wpx: it.w * U, h }; y -= gap * U; return r })
   // labels, pushed apart so they never overlap
   const labels = []
   placed.forEach((p, k) => p.labels.forEach(([li, at]) => labels.push({ li, k, y: p.y + p.h * at, x: cx + (maxW * U) / 2 + 8 })))
   labels.sort((a, b) => a.y - b.y)
-  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 34) labels[i].y = labels[i - 1].y + 34
+  const step = Math.min(34, (bot - top) / labels.length)
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < step) labels[i].y = labels[i - 1].y + step
   // ...and kept above the buttons
-  for (let i = labels.length - 1, max = bot - 8; i >= 0; i--, max -= 34) if (labels[i].y > max) labels[i].y = max
+  for (let i = labels.length - 1, max = bot - 8; i >= 0; i--, max -= step) if (labels[i].y > max) labels[i].y = max
   const n = items.length
   const owner = (li) => placed.findIndex((p) => p.labels.some(([l]) => l === li))
   const t = (o) => (reduced ? { duration: 0 } : o)
