@@ -1,7 +1,17 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { motion, motionValue, animate, useMotionTemplate } from 'framer-motion'
+import { useEffect, useMemo, useRef } from 'react'
+import { motion } from 'framer-motion'
 import Column, { revealBand, revealCentre, useGlide, useSize } from './Column'
-import { JAR, BANDS, glassP } from './parfaitData'
+import granolaV from '../assets/parfait/1-granola.mp4'
+import yogurtV from '../assets/parfait/2-yogurt.mp4'
+import compoteV from '../assets/parfait/3-compote.mp4'
+import honeyV from '../assets/parfait/4-honey.mp4'
+import cloudV from '../assets/parfait/5-cloud.mp4'
+import berriesV from '../assets/parfait/6-berries.mp4'
+import crunchV from '../assets/parfait/7-crunch.mp4'
+import startP from '../assets/parfait/start.webp'
+import finishP from '../assets/parfait/finish.webp'
+import setP from '../assets/parfait/set.webp'
+import glassP from '../assets/parfait/glass.webp'
 import granolaP from '../assets/parfait/granola.webp'
 import yogurtP from '../assets/parfait/yogurt.webp'
 import compoteP from '../assets/parfait/compote.webp'
@@ -10,14 +20,21 @@ import cloudP from '../assets/parfait/cloud.webp'
 import berriesP from '../assets/parfait/berries.webp'
 import crunchP from '../assets/parfait/crunch.webp'
 
-// Parfait: one jar fills layer by layer. Each step shows a large faded word behind the jar, the ingredient drops into
-// the jar mouth and disappears into the rising layer, and the layer is named beside the jar.
+// Parfait: seven filmed clips, one per layer after the jar, played one after the other. Each clip starts on the last
+// picture of the one before it. start.webp and finish.webp are the first and last pictures of the film.
+const CLIPS = [granolaV, yogurtV, compoteV, honeyV, cloudV, berriesV, crunchV] // CLIPS[i] adds dish.layers[i + 1]
+const RATE = 1.6                         // playback speed
+const START_PAUSE = 700, STEP_PAUSE = 500 // ms on the empty jar, and after each layer
+const CLIP_END = 4                       // seconds used of each clip
+const FADE = 320, SLOW_FADE = 900        // ms from one clip to the next; when a clip cannot play
 
-// where each layer's label points (fraction of jar height)
-const LABEL_Y = [0.84, 0.69, 0.5, 0.385, 0.27, 0.12, 0.05]
+// the 16:9 picture: where the jar's centre is, the top of the garnish, the bottom of the board, and the dark border kept off screen
+const CX = 0.4945, TOP = 0.14, BOTTOM = 0.925, EDGE_X = 6 / 1920, EDGE_Y = 4 / 1080
+// set.webp: the empty set, then more floor below it and more wall for above it; its height in pictures
+const SET_H = 1836 / 536
 
 const COLUMN = [
-  { src: glassP, w: 0.55, ar: JAR, labels: [[0, 0.55]] },
+  { src: glassP, w: 0.55, ar: 1160 / 600, labels: [[0, 0.55]] },
   { src: granolaP, w: 0.8, ar: 0.633, labels: [[1, 0.5]] },
   { src: yogurtP, w: 0.75, ar: 0.677, labels: [[2, 0.5]] },
   { src: compoteP, w: 0.8, ar: 0.648, labels: [[3, 0.5]] },
@@ -27,162 +44,123 @@ const COLUMN = [
   { src: crunchP, w: 0.6, ar: 1.029, labels: [[7, 0.55]] },
 ]
 
+// size and place of the picture. While building, its top edge stays at the top of the screen (the ingredients come in
+// there) and the board stands just above the progress bar.
 function layout(view, { w: vw, h: vh }, textTop) {
-  const [t, b] = view === 'reveal' ? revealBand(vh, textTop) : view === 'assemble' ? [0.26, 0.74] : [0.26, 0.7]
-  const Hg = Math.min((b - t) * vh, vw * 0.52 * JAR)
-  const Wg = Hg / JAR
-  const cx = view === 'assemble' && vw < 700 ? vw * 0.36 : view === 'assemble' ? vw * 0.44 : vw / 2
-  return { Hg, Wg, gx: cx - Wg / 2, gy: (view === 'reveal' ? revealCentre([t, b], vh, Hg) : (t * vh + b * vh) / 2) - Hg / 2, vw }
+  const floor = vh < 520 ? vh - 106 : vh - 128
+  const build = Math.min(floor / BOTTOM, (vw * 0.94) / (0.31 * (16 / 9)))
+  let H = build, y = -EDGE_Y * H
+  if (view === 'reveal') {
+    const [t, b] = revealBand(vh, textTop)
+    H = Math.min(build, ((b - t) * vh) / (BOTTOM - TOP))
+    y = revealCentre([t, b], vh, (BOTTOM - TOP) * H) - ((TOP + BOTTOM) / 2) * H
+  }
+  const W = (H * 16) / 9
+  return { W, H, x: vw / 2 - CX * W, y }
 }
 
-const EASE = [0.22, 0.8, 0.24, 1]
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const preload = (v) => { if (v && v.preload !== 'auto') { v.preload = 'auto'; if (v.readyState < 2) v.load() } }
+// resolves on one of the events, or after ms
+const once = (v, events, ms) => new Promise((done) => {
+  const end = () => { clearTimeout(t); events.forEach((e) => v.removeEventListener(e, end)); done() }
+  const t = setTimeout(end, ms)
+  events.forEach((e) => v.addEventListener(e, end))
+})
+const ready = (v) => { preload(v); return v.readyState >= 2 || v.error ? Promise.resolve() : once(v, ['loadeddata', 'error'], 8000) }
+const seek = (v, t) => { if (v.readyState < 1 || Math.abs(v.currentTime - t) < 0.001) return Promise.resolve(); const p = once(v, ['seeked'], 1500); v.currentTime = t; return p }
+
+// Plays the film. onStep(i) when clip i starts, onDone at the end. Returns a function that stops it.
+function play(vids, onStep, onDone) {
+  let off = false, shown = null
+  const cleanup = []
+  const show = async (v, ms) => {
+    if (off || v === shown) return
+    const old = shown; shown = v
+    v.style.transition = old ? `opacity ${ms}ms linear` : ''
+    v.classList.add('top'); void v.offsetWidth; v.classList.add('on')
+    if (!old) return
+    await wait(ms + 40)
+    if (!off) { old.classList.remove('on'); v.classList.remove('top') }
+  }
+  const ended = (v) => new Promise((done) => {
+    let over = false
+    const end = () => { if (over) return; over = true; ['ended', 'error'].forEach((e) => v.removeEventListener(e, end)); v.removeEventListener('timeupdate', check); v.pause(); done() }
+    const check = () => { if (v.currentTime >= CLIP_END - 0.03) end() }
+    const watch = () => { check(); if (!over) v.requestVideoFrameCallback(watch) }
+    ;['ended', 'error'].forEach((e) => v.addEventListener(e, end)); v.addEventListener('timeupdate', check)
+    cleanup.push(end)
+    if (v.requestVideoFrameCallback) watch()
+    if (v.error) end()
+  })
+  const clip = async (i) => {
+    const v = vids[i]
+    await ready(v)
+    if (off) return
+    onStep(i)
+    if (v.error) return wait(600) // a clip that will not load: carry on, the next one shows its layer
+    await seek(v, 0)
+    if (off) return
+    v.playbackRate = RATE
+    try {
+      await v.play()
+      if (off) return v.pause()
+      preload(vids[i + 1])
+      const end = ended(v)
+      await show(v, FADE); await end
+    } catch { // the phone does not allow playing (low power mode): show the layer finished instead
+      if (off) return
+      preload(vids[i + 1])
+      await seek(v, CLIP_END - 0.01); await show(v, SLOW_FADE); await wait(900)
+    }
+  }
+  ;(async () => {
+    vids.forEach((v) => { v.classList.remove('on', 'top'); v.style.transition = '' })
+    await ready(vids[0])
+    await wait(START_PAUSE)
+    for (let i = 0; i < vids.length && !off; i++) { await clip(i); if (!off) await wait(STEP_PAUSE) }
+    if (!off) onDone()
+  })()
+  return () => { off = true; cleanup.forEach((f) => f()); vids.forEach((v) => v.pause()) }
+}
 
 export default function ParfaitStage({ dish, view, selected, hovered, onHover, onSelect, onStep, onDone, reduced, textTop }) {
   const size = useSize()
-  const scene = view !== 'explode'
-  const below = view === 'reveal' ? textTop : 0 // only the reveal depends on it, so a late change cannot restart a build
-  const L = useMemo(() => layout(view === 'explode' ? 'hero' : view, size, below), [view, size, below])
-  const glide = useGlide({ cx: L.gx + L.Wg / 2, cy: L.gy + L.Hg / 2, w: L.Wg }, view, reduced)
-  const intro = useRef(view === 'hero')
-  const handles = useRef([])
+  const below = view === 'reveal' ? textTop : 0
+  const L = useMemo(() => layout(view, size, below), [view, size, below])
+  const glide = useGlide({ cx: size.w / 2, cy: L.y + L.H / 2, w: L.W }, view, reduced)
+  const film = useRef(null)
   const cb = useRef({}); cb.current = { onStep, onDone }
-  const [word, setWord] = useState({ text: '', k: 0 })
-  const [shown, setShown] = useState(BANDS.length) // labels shown beside the jar
-  const [crumbs, setCrumbs] = useState(0)
 
-  const mv = useRef(null)
-  if (!mv.current) {
-    mv.current = {
-      jarY: motionValue(0), wordO: motionValue(0),
-      p: BANDS.map(() => motionValue(1)), o: BANDS.map(() => motionValue(1)),
-      sx: motionValue(0), sy: motionValue(0), sr: motionValue(0), so: motionValue(0), ss: motionValue(1),
-      clip: motionValue(0),
-      stream: { y: motionValue(0), h: motionValue(0), o: motionValue(0) },
-    }
-  }
-  const M = mv.current
-  const [cur, setCur] = useState(-1) // which sprite is falling
-  // a soft-edged wipe from the bottom of each band
-  const masks = M.p.map((p) => useMotionTemplate`linear-gradient(to top, #000 calc(${p} * 118% - 18%), transparent calc(${p} * 118%))`) // eslint-disable-line react-hooks/rules-of-hooks
-  const clipTpl = useMotionTemplate`inset(0 0 max(0px, calc(100% - ${M.clip}px)) 0)`
+  // the first two clips load while the ingredients are looked at, the others one ahead of the build
+  useEffect(() => {
+    if (reduced) return
+    const [a, b] = film.current.querySelectorAll('video')
+    a.addEventListener('canplaythrough', () => preload(b), { once: true })
+    preload(a)
+  }, [reduced])
 
-  const stop = () => { handles.current.forEach((h) => (h.stop ? h.stop() : clearTimeout(h))); handles.current = [] }
-  const at = (s, f) => handles.current.push(setTimeout(f, s * 1000))
-  const go = (v, to, tr) => handles.current.push(animate(v, to, tr))
-  const X = (fx) => L.gx + fx * L.Wg
-  const Y = (fy) => L.gy + fy * L.Hg
+  useEffect(() => {
+    if (view !== 'assemble') return
+    cb.current.onStep(0)
+    if (reduced) { const t = setTimeout(() => cb.current.onDone(), 200); return () => clearTimeout(t) }
+    return play([...film.current.querySelectorAll('video')], (i) => cb.current.onStep(i + 1), () => cb.current.onDone())
+  }, [view, reduced])
 
-  function finalState() {
-    M.jarY.set(0); M.wordO.set(0); M.so.set(0); M.stream.o.set(0)
-    BANDS.forEach((_, i) => { M.p[i].set(1); M.o[i].set(1) })
-    setShown(BANDS.length); setCur(-1)
-  }
-
-  function step(i, t0) {
-    const B = BANDS[i], top = Y(B.box[1] + (B.land ? 0.06 : 0.015))
-    at(t0, () => {
-      cb.current.onStep(i + 1)
-      setWord((w) => ({ text: dish.layers[i + 1].word, k: w.k + 1 })); M.wordO.set(0)
-      go(M.wordO, 1, { duration: 0.45 })
-      setShown(i + 1)
-    })
-    if (B.sprite) {
-      const w = B.sw * L.Wg, h = w * B.sar
-      at(t0 + 0.1, () => {
-        setCur(i); M.clip.set(B.land ? 9999 : top)
-        M.so.set(1); M.ss.set(1)
-        if (B.honey) {
-          // dipper glides in above the mouth, tilts and drips a ribbon into the jar
-          M.sx.set(X(1.25) - w / 2); M.sy.set(Y(-0.4) - h / 2); M.sr.set(30)
-          go(M.sx, X(0.62) - w / 2, { duration: 0.55, ease: EASE }); go(M.sy, Y(-0.17) - h / 2, { duration: 0.55, ease: EASE })
-          go(M.sr, 12, { duration: 0.55, ease: EASE })
-          at(0.5, () => {
-            M.stream.y.set(Y(-0.17) + h * 0.38); M.stream.h.set(0); M.stream.o.set(1)
-            go(M.stream.h, top - (Y(-0.17) + h * 0.38), { duration: 0.25, ease: 'easeIn' })
-          })
-          at(1.25, () => { go(M.stream.y, top, { duration: 0.2, ease: 'easeIn' }); go(M.stream.h, 0, { duration: 0.2, ease: 'easeIn' }) })
-          at(1.3, () => { go(M.sx, X(1.3) - w / 2, { duration: 0.45, ease: [0.6, 0, 0.8, 0.4] }); go(M.sy, Y(-0.7) - h / 2, { duration: 0.45, ease: [0.6, 0, 0.8, 0.4] }) })
-          at(1.75, () => M.so.set(0))
-        } else if (B.land) {
-          // berries drop onto the cloud with a small bounce, then settle into the crown
-          const land = Y(B.box[1] + 0.03)
-          M.sx.set(X(0.5) - w / 2); M.sy.set(Y(-0.9)); M.sr.set(-18); M.ss.set(0.9)
-          go(M.sy, [Y(-0.9), land, land - L.Hg * 0.03, land], { duration: 0.75, times: [0, 0.62, 0.82, 1], ease: ['easeIn', 'easeOut', 'easeIn'] })
-          go(M.sr, 0, { duration: 0.7 })
-          at(0.75, () => go(M.so, 0, { duration: 0.35 }))
-        } else {
-          // falls into the mouth and is swallowed by the rising layer
-          M.sx.set(X(0.5) - w / 2); M.sy.set(Y(-0.75) - h); M.sr.set(i % 2 ? 8 : -8)
-          go(M.sy, top - h * 0.15, { duration: 0.75, ease: [0.45, 0, 0.85, 0.5] })
-          go(M.sr, 0, { duration: 0.75 })
-          go(M.ss, [1, 1, 0.82], { duration: 0.9, times: [0, 0.7, 1] })
-          at(0.85, () => go(M.so, 0, { duration: 0.2 }))
-        }
-      })
-    }
-    if (B.crumbs) at(t0 + 0.05, () => setCrumbs((c) => c + 1))
-    // the layer itself
-    const tl = t0 + (B.honey ? 0.8 : B.land ? 0.72 : B.crumbs ? 0.35 : 0.6)
-    at(tl, () => {
-      if (B.land || B.crumbs) { M.p[i].set(1); go(M.o[i], 1, { duration: B.crumbs ? 0.8 : 0.45 }) }
-      else { M.o[i].set(1); go(M.p[i], 1, { duration: B.honey ? 0.7 : 0.85, ease: [0.3, 0.1, 0.3, 1] }) }
-    })
-    at(t0 + 1.35, () => go(M.wordO, 0, { duration: 0.4 }))
-  }
-
-  function build() {
-    finalState()
-    BANDS.forEach((_, i) => { M.p[i].set(0); M.o[i].set(0) })
-    setShown(0)
-    M.jarY.set(-L.Hg * 1.5)
-    at(0.15, () => { cb.current.onStep(0); go(M.jarY, 0, { type: 'spring', stiffness: 150, damping: 15 }) })
-    const S = 1.6, T0 = 0.95
-    BANDS.forEach((_, i) => step(i, T0 + i * S))
-    at(T0 + BANDS.length * S + 0.2, () => { intro.current = false; if (view === 'assemble') cb.current.onDone() })
-  }
-
-  useLayoutEffect(() => {
-    stop()
-    if (reduced) { finalState(); if (view === 'assemble') at(0.2, () => cb.current.onDone()); return stop }
-    if (view === 'assemble' || (view === 'hero' && intro.current)) build()
-    else { intro.current = false; finalState() }
-    return stop
-  }, [view, L])
-
-  const B = cur >= 0 ? BANDS[cur] : null
-  const lx = X(1) + 10
+  const { W, H, x, y } = L
+  // the set without the jar carries the scene on beyond the edges of the film
+  const pad = { x: size.w * 0.35, y: size.h * 0.4 }
   return (
-    <div className="pstage" role="img" aria-label={`Photo of ${dish.name}`}>
-      <motion.div className="mscene" style={glide} animate={{ opacity: scene ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.35 }}>
-        <motion.div key={word.k} className="bigword" style={{ opacity: M.wordO, top: Y(0.42) }} aria-hidden="true">{word.text}</motion.div>
-        <motion.div className="pshadow2" style={{ left: X(0.02), top: Y(0.95), width: L.Wg * 0.96, height: L.Wg * 0.16, y: M.jarY, opacity: 0.9 }} />
-        <motion.div className="pjar" style={{ left: L.gx, top: L.gy, width: L.Wg, height: L.Hg, y: M.jarY }}>
-          {BANDS.map((b, i) => (
-            <motion.img key={i} src={b.src} alt="" draggable={false} className="pband"
-              style={{ left: `${b.box[0] * 100}%`, top: `${b.box[1] * 100}%`, width: `${b.box[2] * 100}%`, height: `${b.box[3] * 100}%`, opacity: M.o[i], WebkitMaskImage: masks[i], maskImage: masks[i], zIndex: i === 6 ? 2 : 1 }} />
-          ))}
-        </motion.div>
-        {B && B.sprite && (
-          <motion.div className="pclip" style={{ clipPath: clipTpl }}>
-            <motion.img src={B.sprite} alt="" className="mtool" draggable={false} style={{ x: M.sx, y: M.sy, rotate: M.sr, scale: M.ss, opacity: M.so, width: B.sw * L.Wg }} />
-          </motion.div>
-        )}
-        <motion.div className="mstream honey" style={{ x: X(0.5) - L.Wg * 0.015, y: M.stream.y, height: M.stream.h, width: L.Wg * 0.03, opacity: M.stream.o }} />
-        <motion.img src={glassP} alt="" draggable={false} className="pjarglass" style={{ left: L.gx, top: L.gy, width: L.Wg, height: L.Hg, y: M.jarY }} />
-        {crumbs > 0 && (
-          <div key={crumbs} className="crumbs" style={{ left: X(0.2), top: Y(-0.16), width: L.Wg * 0.6, '--fall': `${Y(0.06) - Y(-0.16)}px` }}>
-            {Array.from({ length: 30 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 10) * 0.06}s`, background: i % 3 === 0 ? '#8fa64e' : i % 3 === 1 ? '#c9935a' : '#b07a3e', width: 3 + (i % 3), height: 3 + ((i + 1) % 3) }} />)}
-          </div>
-        )}
-        {view === 'assemble' && BANDS.map((b, i) => (
-          <div key={i} className="pl-anchor" style={{ transform: `translate(${lx}px, ${Y(LABEL_Y[i])}px)` }}>
-            <span className={'plab' + (i < shown ? ' on' : '') + (i === shown - 1 ? ' new' : '')}>
-              <i style={{ width: L.Wg * 0.22 }} /><b>{dish.layers[i + 1].short}</b>
-            </span>
-          </div>
-        ))}
+    <div className="pstage" role="img" aria-label={`Film of ${dish.name} being made`}>
+      <motion.div className="mscene" style={glide}>
+        <div className="filmset" style={{ inset: `${-pad.y}px ${-pad.x}px`, backgroundImage: `url(${setP})`, backgroundSize: `${W * (1 - 2 * EDGE_X)}px ${SET_H * H * (1 - 2 * EDGE_Y)}px`, backgroundPosition: `${pad.x + x + EDGE_X * W}px ${pad.y + y + EDGE_Y * H}px` }} />
+        <div ref={film} className={'film' + (view === 'reveal' ? ' risen' : W < size.w * 1.02 ? ' sides' : '')} style={{ left: x, top: y, width: W, height: H, opacity: view === 'explode' ? 0 : 1, transitionDuration: reduced ? '0s' : undefined }}>
+          <img src={startP} alt="" draggable={false} />
+          {CLIPS.map((src) => <video key={src} src={src} muted playsInline preload="none" disablePictureInPicture tabIndex={-1} />)}
+          <img src={finishP} alt="" draggable={false} className="last" style={{ opacity: view === 'reveal' ? 1 : 0, transitionDuration: reduced ? '0s' : undefined }} />
+        </div>
       </motion.div>
-      <Column dish={dish} items={COLUMN} show={!scene} selected={selected} hovered={hovered} onHover={onHover} onSelect={onSelect} reduced={reduced} size={size} />
+      <Column dish={dish} items={COLUMN} show={view === 'explode'} selected={selected} hovered={hovered} onHover={onHover} onSelect={onSelect} reduced={reduced} size={size} />
     </div>
   )
 }

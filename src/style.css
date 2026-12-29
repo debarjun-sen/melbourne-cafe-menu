@@ -160,26 +160,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @keyframes flake { 0% { opacity: 0; transform: translate(0,0) rotate(0); } 12% { opacity: 1; } 70% { opacity: 1; transform: translate(var(--tx), var(--ty)) rotate(200deg); } 100% { opacity: 0; transform: translate(var(--tx), calc(var(--ty) + 60px)) rotate(320deg); } }
 .pcolimg.hov > img { filter: drop-shadow(0 0 14px rgba(232,165,75,.55)) drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
 .pcolimg.sel > img { filter: drop-shadow(0 0 22px rgba(232,165,75,.8)) drop-shadow(0 14px 18px rgba(0,0,0,.55)); }
-/* parfait */
-.pjar, .pjarglass { position: absolute; }
-.pjarglass { display: block; max-width: none; pointer-events: none; user-select: none; z-index: 3; }
-.pband { position: absolute; display: block; max-width: none; pointer-events: none; user-select: none; }
-.pclip { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-.mstream.honey { z-index: 2; background: linear-gradient(90deg, #c9852acc, #e8a54b 45%, #b8741faa); }
-.bigword { position: absolute; left: -20vw; right: -20vw; transform: translateY(-50%); text-align: center; pointer-events: none; white-space: nowrap;
-  font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: clamp(56px, 17vw, 200px); letter-spacing: -.02em; line-height: 1;
-  color: rgba(232,165,75,.16); z-index: 0; }
-.crumbs { position: absolute; pointer-events: none; z-index: 4; }
-.crumbs i { position: absolute; top: 0; border-radius: 40%; opacity: 0; animation: crumb .95s cubic-bezier(.45,0,.85,.5) forwards; }
-@keyframes crumb { 0% { opacity: 0; transform: translateY(0) rotate(0); } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--fall, 80px)) rotate(160deg); } }
-.plab { position: absolute; left: 0; top: 0; transform: translateY(-50%); display: flex; align-items: center; white-space: nowrap; pointer-events: none; z-index: 5; }
-.plab i { position: absolute; right: calc(100% - 4px); top: 50%; height: 1px; background: linear-gradient(90deg, transparent, rgba(232,165,75,.7)); transform: scaleX(0); transform-origin: right; transition: transform .7s cubic-bezier(.22,.8,.24,1); }
-.plab b { font: 500 13px/1.2 Karla, sans-serif; color: #C9B8A6; padding-left: 6px; opacity: 0; transform: translateX(10px); transition: opacity .6s, transform .7s cubic-bezier(.22,.8,.24,1), color .4s; }
-.plab b::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E8A54B; margin-right: 7px; vertical-align: 1px; }
-.plab.on i { transform: scaleX(1); }
-.plab.on b { opacity: 1; transform: none; }
-.plab.new b { color: #FDF6EC; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .plab i, .plab b { transition-duration: .01s; } }
+/* parfait: the film, and the set that carries on around it */
+.filmset { position: absolute; }
+.film { position: absolute; transition: opacity 0.5s; -webkit-mask-image: linear-gradient(#000 95%, transparent 99.4%); mask-image: linear-gradient(#000 95%, transparent 99.4%); }
+.film.sides { -webkit-mask-image: linear-gradient(to right, transparent 0.6%, #000 10%, #000 88%, transparent 99.4%); mask-image: linear-gradient(to right, transparent 0.6%, #000 10%, #000 88%, transparent 99.4%); }
+/* finished: nothing comes in from above any more, so the top edge may fade as well */
+.film.risen { --t: linear-gradient(transparent 0.5%, #000 12%, #000 95%, transparent 99.4%); --s: linear-gradient(to right, transparent 0.6%, #000 10%, #000 88%, transparent 99.4%); -webkit-mask: var(--t), var(--s); -webkit-mask-composite: source-in; mask: var(--t) intersect, var(--s); }
+.film > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; }
+.film video { opacity: 0; }
+.film video.on { opacity: 1; }
+.film video.top { z-index: 1; }
+.film .last { z-index: 2; transition: opacity 0.32s linear; }
 .brand span:last-child { white-space: nowrap; }
 .top .ghost { white-space: nowrap; flex-shrink: 0; }
 @media (max-width: 460px) { .brand { font-size: 15px; letter-spacing: 0.02em; gap: 8px; } .brand .mark { width: 30px; height: 30px; font-size: 14px; } }
@@ -279,3 +270,29 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .flat .home { display: block; margin: 0 auto; padding: 4px 12px; font: inherit; color: inherit; }
 .flat .home .mark { display: grid; }.top .lead { display: flex; align-items: center; gap: 10px; }
 .top .lead .home { padding: 0; margin: 0; }
+
+/* a dish on a light pink set: dark text, berry buttons */
+.food.blush { --bg: #fff6f7; --text: #3b2530; --muted: #664553; --accent: #8f2748; --cream: #3b2530; background: #e4c3c8; color: var(--text); }
+.blush .set > * { display: none; }
+.blush .set { background: #e4c3c8; }
+.blush .title h1, .blush .title .tag { text-shadow: 0 0 18px rgba(255, 240, 243, 0.8); }
+.blush .ghost, .blush .round { background: rgba(255, 250, 251, 0.62); border-color: rgba(143, 39, 72, 0.32); }
+.blush .ghost:hover, .blush .round:hover { background: #fff; border-color: var(--accent); }
+.blush .home .mark { background: rgba(255, 250, 251, 0.62); }
+.blush .steps li { border-color: rgba(59, 37, 48, 0.35); }
+.blush .steps li.on { border-color: var(--accent); }
+.blush .cta { background: linear-gradient(180deg, #a8335a, #861f42); box-shadow: 0 8px 22px rgba(90, 30, 50, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.blush .pulse { animation: none; }
+.blush .sheet { background: rgba(255, 249, 250, 0.94); border-color: rgba(143, 39, 72, 0.2); box-shadow: 0 20px 50px rgba(90, 45, 60, 0.25); }
+.blush .bar i { background: rgba(59, 37, 48, 0.18); }
+.blush .bar i.on { background: var(--accent); }
+.blush .reveal h1 { background: none; color: var(--text); text-shadow: none; }
+.blush .lbl { text-shadow: 0 0 10px rgba(255, 240, 243, 0.95); }
+.blush .pimg { filter: drop-shadow(0 12px 14px rgba(95, 45, 60, 0.3)); }
+.blush .pcolimg.hov > img, .blush .pcolimg.sel > img { filter: drop-shadow(0 0 12px rgba(143, 39, 72, 0.45)) drop-shadow(0 12px 14px rgba(95, 45, 60, 0.3)); }
+.sofar { display: none; color: var(--accent); font-weight: 700; }
+/* the ingredients fall in where the title would be: the price moves to the progress line */
+@media (max-width: 1099px) and (min-height: 521px) {
+  .blush .title.on-assemble { visibility: hidden; }
+  .blush .sofar { display: inline; }
+}

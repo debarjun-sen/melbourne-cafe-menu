@@ -60,6 +60,8 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
   const Scene = SCENES[dish.id] ?? (dish.photo ? PhotoStage : Stage3D)
   const ingredients = ingredientsOf(dish)
   const word = dish.drink ? 'drink' : 'dish'
+  // the price so far while the dish is built
+  const sum = dish.base != null && <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} />
 
   // the finished dish's text and buttons. An invisible copy is always laid out, so the stage knows how much room they take.
   const details = (
@@ -109,8 +111,8 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
       <div className={'stagewrap' + (slide ? ' slid' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up}>
         <ErrorBoundary fallback={<div className="loading">This dish could not be shown. Please go back to the menu.</div>}>
           <Suspense fallback={<div className="loading">Warming the oven…</div>}>
-            {/* a slow push-in while the dish is built */}
-            <motion.div className="cam" animate={{ scale: view === 'assemble' ? 1.04 : 1, y: slide }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE, y: { duration: reduced ? 0 : 0.45, ease: EASE } }}>
+            {/* a slow push-in while the dish is built (not on filmed dishes) */}
+            <motion.div className="cam" animate={{ scale: view === 'assemble' && !dish.look ? 1.04 : 1, y: slide }} transition={{ duration: reduced ? 0 : view === 'assemble' ? 5 : 1.2, ease: view === 'assemble' ? 'linear' : EASE, y: { duration: reduced ? 0 : 0.45, ease: EASE } }}>
               <Scene dish={dish} view={view} selected={sel} hovered={hov} onHover={setHov} onSelect={setSel} onStep={setStep} onDone={done} rot={rot} reduced={reduced} textTop={textTop} />
             </motion.div>
           </Suspense>
@@ -130,9 +132,9 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
 
       <Swap still={reduced}>
         {view !== 'reveal' && !slide && (
-          <motion.section key="x" className="title small" {...fade}>
+          <motion.section key="x" className={'title small on-' + view} {...fade}>
             <h1>{dish.name}</h1>
-            <p className="tag">{ingredients.length} ingredients · {dish.base != null && view === 'assemble' ? <Count value={dish.base + dish.layers.slice(0, step + 1).reduce((a, l) => a + (l.add || 0), 0)} /> : price(dish.price)}</p>
+            <p className="tag">{ingredients.length} ingredients · {(view === 'assemble' && sum) || price(dish.price)}</p>
           </motion.section>
         )}
       </Swap>
@@ -172,6 +174,7 @@ export default function FoodExperience({ dish, start, reduced, onBack, onNext, o
                     {step >= 0 ? dish.layers[step].name : '…'}
                   </motion.b>
                 </AnimatePresence>
+                {dish.look && sum && <span className="sofar" aria-hidden="true">{sum}</span>}
               </p>
               <div className="bar">{dish.layers.map((l, i) => <i key={l.id} className={i <= step ? 'on' : ''} />)}</div>
               <button className="ghost" onClick={() => setView('reveal')}>Skip</button>
